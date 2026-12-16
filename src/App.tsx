@@ -369,7 +369,7 @@ export function App() {
       nextLon: number,
       nextLat: number,
       nextMode: TravelMode,
-      opts: { explicitLabel?: string; reverseLookup?: boolean },
+      opts: { explicitLabel?: string; reverseLookup?: boolean; keepSheetState?: boolean },
     ) => {
       if (!bundle) return;
       const reqId = ++routeReqSeqRef.current;
@@ -381,7 +381,9 @@ export function App() {
           haptic('select');
           setShowWelcome(false);
           setHintDismissed(true);
-          setMobileSheetExpanded(false);
+          if (!opts.keepSheetState) {
+            setMobileSheetExpanded(false);
+          }
           setOrigin({ lon: nextLon, lat: nextLat });
           setMode(nextMode);
           setRoute(res);
@@ -424,7 +426,7 @@ export function App() {
     (nextMode: TravelMode) => {
       if (nextMode === mode) return;
       if (origin) {
-        computeAndCommit(origin.lon, origin.lat, nextMode, {});
+        computeAndCommit(origin.lon, origin.lat, nextMode, { keepSheetState: true });
       } else {
         setMode(nextMode);
       }
@@ -488,7 +490,9 @@ export function App() {
   );
 
   const handlePlaybackStep = useCallback((simTime: number, counts: number[], finished: boolean) => {
-    setUiSimTime((prev) => (Math.abs(prev - simTime) < 0.05 ? prev : simTime));
+    setUiSimTime((prev) =>
+      finished || simTime === 0 || Math.abs(prev - simTime) >= 0.8 ? simTime : prev,
+    );
     const c0 = counts[0] ?? 0;
     const c1 = counts[1] ?? 0;
     setLiveCounts((prev) => (prev[0] === c0 && prev[1] === c1 ? prev : [c0, c1]));
@@ -1112,9 +1116,7 @@ export function App() {
           onTogglePlay={handleTogglePlay}
           onRestart={handleRestart}
           onScrub={handleScrub}
-          onFitCity={() => mapRef.current?.flyToCity()}
-          onZoomIn={() => mapRef.current?.zoomBy(1.5)}
-          onZoomOut={() => mapRef.current?.zoomBy(1 / 1.5)}
+          onFitCenter={() => mapRef.current?.flyToCity()}
           onOpenExport={() => {
             setIsPlaying(false);
             setExportOpen(true);
@@ -1140,7 +1142,7 @@ export function App() {
             if (route) mapRef.current?.flyToRoute(route);
             else mapRef.current?.flyToCity();
           }}
-          aria-label={route ? 'Dopasuj widok do zasięgu' : 'Pokaż całą Bydgoszcz'}
+          aria-label={route ? 'Dopasuj widok do zasięgu' : 'Wróć do centrum Bydgoszczy'}
           className="surface-floating pressable pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full text-[var(--color-text-strong)] disabled:opacity-40 md:hidden"
         >
           {route ? (

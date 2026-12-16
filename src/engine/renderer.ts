@@ -133,7 +133,7 @@ export class StaticLayerCache {
     }
 
     const canBlitStale =
-      allowStale && sameKey && vp.scale / s.scale > 0.42 && vp.scale / s.scale < 2.35;
+      allowStale && sameKey && vp.scale / s.scale > 0.15 && vp.scale / s.scale < 6.5;
 
     if (exactMatch || overscanCovers || canBlitStale) {
       const snap = this.snap!;
@@ -1236,7 +1236,8 @@ export function renderInteractiveFrame(
     ctx.rect(panel.rect.x, panel.rect.y, panel.rect.width, panel.rect.height);
     ctx.clip();
 
-    cache.drawBasemap(ctx, panel.rect, panel.viewport, data, mode, theme, dpr, isInteracting, 1.25);
+    const overscan = width / Math.max(1, dpr) < 768 ? 1.12 : 1.25;
+    cache.drawBasemap(ctx, panel.rect, panel.viewport, data, mode, theme, dpr, isInteracting, overscan);
     const { activeCount } = drawPanelOverlay(
       ctx,
       panel,

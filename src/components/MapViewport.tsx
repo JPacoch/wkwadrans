@@ -390,7 +390,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     if (!el) return;
     const update = () => {
       const rect = el.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, rect.width < 768 ? 1.75 : 2);
       const nextW = Math.max(2, Math.round(rect.width * dpr));
       const nextH = Math.max(2, Math.round(rect.height * dpr));
       const prevDpr = dprRef.current;

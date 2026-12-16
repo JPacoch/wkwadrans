@@ -68,6 +68,14 @@ describe('Interactive camera bounds & zooming', () => {
     expect(tooFarOut.centerX).toBeLessThanOrEqual(cityBBox.maxX);
   });
 
+  it('zooms into Stare Miasto / Śródmieście on portrait mobile instead of showing empty outer mats', () => {
+    const mobileCam = computeCityOverviewCamera(390 * 1.75, 844 * 1.75, cityBBox, 1.75);
+    const { minScale } = getCameraScaleBounds(390 * 1.75, 844 * 1.75, cityBBox, 1.75);
+    expect(mobileCam.scale).toBeGreaterThan(minScale * 4);
+    expect(mobileCam.centerX).toBeCloseTo(-2950, -2);
+    expect(mobileCam.centerY).toBeCloseTo(-980, -2);
+  });
+
   it('zoomCameraAt preserves the world point beneath the pointer', () => {
     const panel = { x: 0, y: 0, width: 1200, height: 800 };
     const start = { centerX: -2000, centerY: -500, scale: 0.3 };

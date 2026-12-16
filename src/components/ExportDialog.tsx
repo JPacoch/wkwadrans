@@ -1,5 +1,5 @@
-import { Check, Film, Image, Link2, Loader2, Share2, X } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import { Check, ChevronDown, Film, Image, Link2, Loader2, Share2, X } from 'lucide-react';
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { CATEGORIES } from '../config/categories';
 import { ASPECT_RATIOS, ASPECT_RATIO_LIST } from '../config/city';
 import { MAP_THEME_LIST } from '../config/theme';
@@ -68,7 +68,7 @@ function RatioIcon({ ratio }: { ratio: AspectRatioId }) {
   );
 }
 
-export function ExportDialog({
+export const ExportDialog = memo(function ExportDialog({
   open,
   exportState,
   viewMode,
@@ -95,8 +95,12 @@ export function ExportDialog({
   onShareOrCopy,
 }: ExportDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const scrollAreaRef = useRef<HTMLDivElement | null>(null);
+  const previewBoxRef = useRef<HTMLDivElement | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const cacheRef = useRef<StaticLayerCache | null>(null);
+  const [boxSize, setBoxSize] = useState<{ w: number; h: number }>({ w: 280, h: 170 });
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
   const titleId = useId();
   const isExporting = exportProgress !== null;
 
@@ -118,24 +122,62 @@ export function ExportDialog({
     };
   }, []);
 
+  const updateScrollIndicator = useCallback(() => {
+    const el = scrollAreaRef.current;
+    if (!el) return;
+    setHasMoreBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 14);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const box = previewBoxRef.current;
+    const scrollEl = scrollAreaRef.current;
+
+    const measure = () => {
+      if (box) {
+        const rect = box.getBoundingClientRect();
+        const pad = 24;
+        const w = Math.max(80, Math.floor(rect.width - pad));
+        const h = Math.max(80, Math.floor(rect.height - pad));
+        setBoxSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+      }
+      updateScrollIndicator();
+    };
+
+    const rafId = window.requestAnimationFrame(measure);
+    const ro = new ResizeObserver(measure);
+    if (box) ro.observe(box);
+    if (scrollEl) ro.observe(scrollEl);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [open, viewMode, updateScrollIndicator]);
+
+  // Fit preview canvas strictly inside the measured preview box with exact aspect ratio
+  const spec = ASPECT_RATIOS[ratio];
+  const aspect = spec.width / spec.height;
+  let displayW = boxSize.w;
+  let displayH = Math.round(displayW / aspect);
+  if (displayH > boxSize.h) {
+    displayH = boxSize.h;
+    displayW = Math.round(displayH * aspect);
+  }
+
   useEffect(() => {
     if (!open || !exportState || !previewCanvasRef.current || !cacheRef.current) return;
     const canvas = previewCanvasRef.current;
-    const spec = ASPECT_RATIOS[ratio];
-    const maxPreview = 640;
-    const aspect = spec.width / spec.height;
-    let pw = maxPreview;
-    let ph = Math.round(pw / aspect);
-    if (ph > maxPreview) {
-      ph = maxPreview;
-      pw = Math.round(ph * aspect);
-    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxBacking = 640;
+    const scaleDown = Math.min(1, maxBacking / Math.max(1, displayW * dpr, displayH * dpr));
+    const pw = Math.max(2, Math.round(displayW * dpr * scaleDown));
+    const ph = Math.max(2, Math.round(displayH * dpr * scaleDown));
     canvas.width = pw;
     canvas.height = ph;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
     renderFrame(ctx, exportState, exportState.route.maxSeconds, 1.2, cacheRef.current);
-  }, [open, exportState, ratio, viewMode, catA, catB, mapStyle, autoFit, duration]);
+  }, [open, exportState, ratio, viewMode, catA, catB, mapStyle, autoFit, duration, displayW, displayH]);
 
   const handleCancelEvent = (ev: React.SyntheticEvent<HTMLDialogElement>) => {
     if (isExporting) {
@@ -144,6 +186,13 @@ export function ExportDialog({
     } else {
       onClose();
     }
+  };
+
+  const handleScrollToMore = () => {
+    const el = scrollAreaRef.current;
+    if (!el) return;
+    haptic('tick');
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   };
 
   return (
@@ -163,16 +212,16 @@ export function ExportDialog({
           <span className="h-1 w-10 rounded-full bg-[var(--color-border-strong)]" />
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] px-5 py-3.5 md:px-6 md:py-4">
+        <div className="flex items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] px-5 py-3 md:px-6 md:py-4">
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="text-[1.1875rem] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-strong)]"
+              className="text-[1.125rem] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-strong)] md:text-[1.1875rem]"
             >
               Eksportuj animację
             </h2>
-            <p className="mt-0.5 text-[0.8125rem] text-[var(--color-text-secondary)]">
-              Renderowanie lokalnie w przeglądarce, +&nbsp;1,5&nbsp;s zatrzymania na końcu.
+            <p className="mt-0.5 text-[0.75rem] text-[var(--color-text-secondary)] md:text-[0.8125rem]">
+              Lokalnie w przeglądarce, +&nbsp;1,5&nbsp;s zatrzymania na końcu.
             </p>
           </div>
           <button
@@ -189,224 +238,263 @@ export function ExportDialog({
           </button>
         </div>
 
-        <div className="scroll-contain grid flex-1 grid-cols-1 gap-5 overflow-y-auto p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,308px)] md:gap-6 md:p-6">
-          <div className="flex min-h-[180px] items-center justify-center rounded-[18px] bg-[var(--color-surface-muted)] p-3.5 md:p-4">
-            <canvas
-              ref={previewCanvasRef}
-              aria-label="Podgląd eksportowanej karty mapy"
-              className="max-h-[240px] max-w-full rounded-[10px] shadow-md outline outline-1 -outline-offset-1 outline-black/10 md:max-h-[380px]"
-            />
-          </div>
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div
+            ref={scrollAreaRef}
+            onScroll={updateScrollIndicator}
+            className="scroll-contain grid flex-1 grid-cols-1 gap-4 overflow-y-auto px-5 pb-6 pt-4 md:grid-cols-[minmax(0,1fr)_minmax(0,308px)] md:gap-6 md:p-6"
+          >
+            <div
+              ref={previewBoxRef}
+              className="flex h-[184px] w-full items-center justify-center overflow-hidden rounded-[18px] bg-[var(--color-surface-muted)] p-3 md:h-[380px] md:p-4"
+            >
+              <canvas
+                ref={previewCanvasRef}
+                aria-label="Podgląd eksportowanej karty mapy"
+                style={{ width: `${displayW}px`, height: `${displayH}px` }}
+                className="block shrink-0 rounded-[10px] shadow-md outline outline-1 -outline-offset-1 outline-black/10"
+              />
+            </div>
 
-          <div className="flex flex-col gap-4.5">
-            <div>
-              <span className="mb-1.5 block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
-                Układ
-              </span>
-              <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-[var(--color-surface-muted)] p-1">
-                <button
-                  type="button"
-                  disabled={isExporting}
-                  aria-pressed={viewMode === 'single'}
-                  onClick={() => {
-                    haptic('tick');
-                    onChangeViewMode('single');
-                  }}
-                  className={`min-h-[36px] rounded-[10px] px-2 text-[0.8125rem] font-semibold transition-colors duration-150 disabled:opacity-50 ${
-                    viewMode === 'single'
-                      ? 'surface-segment text-[var(--color-text-strong)]'
-                      : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
-                  }`}
-                >
-                  Pojedynczy
-                </button>
-                <button
-                  type="button"
-                  disabled={isExporting}
-                  aria-pressed={viewMode === 'compare'}
-                  onClick={() => {
-                    haptic('tick');
-                    onChangeViewMode('compare');
-                  }}
-                  className={`min-h-[36px] rounded-[10px] px-2 text-[0.8125rem] font-semibold transition-colors duration-150 disabled:opacity-50 ${
-                    viewMode === 'compare'
-                      ? 'surface-segment text-[var(--color-text-strong)]'
-                      : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
-                  }`}
-                >
-                  Porównanie (2)
-                </button>
-              </div>
-
-              <div className="mt-2.5 grid grid-cols-1 gap-2">
-                <label className="block">
-                  <span className="mb-1 block text-[0.75rem] font-medium text-[var(--color-text-secondary)]">
-                    {viewMode === 'compare' ? 'Panel A' : 'Kategoria'}
-                  </span>
-                  <select
-                    disabled={isExporting}
-                    value={catA}
-                    onChange={(e) => {
-                      haptic('tick');
-                      onChangeCatA(e.target.value as CategoryId);
+            <div className="flex flex-col gap-4">
+              <div>
+                <span className="mb-1.5 block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
+                  Układ
+                </span>
+                <div className="relative grid grid-cols-2 rounded-[14px] bg-[var(--color-surface-muted)] p-1">
+                  <span
+                    aria-hidden="true"
+                    className="surface-segment pointer-events-none absolute bottom-1 left-1 top-1 w-[calc(50%-4px)] rounded-[10px] transition-transform duration-250 ease-[var(--ease-spring)]"
+                    style={{
+                      transform: viewMode === 'compare' ? 'translateX(100%)' : 'translateX(0%)',
                     }}
-                    className="min-h-[42px] w-full rounded-[12px] border border-[var(--color-border-input)] bg-[var(--color-surface)] px-3 py-2 text-base text-[var(--color-text-strong)] md:text-sm"
+                  />
+                  <button
+                    type="button"
+                    disabled={isExporting}
+                    aria-pressed={viewMode === 'single'}
+                    onClick={() => {
+                      haptic('tick');
+                      onChangeViewMode('single');
+                    }}
+                    className={`relative z-10 min-h-[36px] rounded-[10px] px-2 text-[0.8125rem] font-semibold transition-colors duration-150 disabled:opacity-50 ${
+                      viewMode === 'single'
+                        ? 'text-[var(--color-text-strong)]'
+                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
+                    }`}
                   >
-                    {CATEGORIES.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    Pojedynczy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isExporting}
+                    aria-pressed={viewMode === 'compare'}
+                    onClick={() => {
+                      haptic('tick');
+                      onChangeViewMode('compare');
+                    }}
+                    className={`relative z-10 min-h-[36px] rounded-[10px] px-2 text-[0.8125rem] font-semibold transition-colors duration-150 disabled:opacity-50 ${
+                      viewMode === 'compare'
+                        ? 'text-[var(--color-text-strong)]'
+                        : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
+                    }`}
+                  >
+                    Porównanie (2)
+                  </button>
+                </div>
 
-                {viewMode === 'compare' && (
-                  <label className="block">
+                <div
+                  className={`mt-2.5 grid gap-2 ${
+                    viewMode === 'compare' ? 'grid-cols-2' : 'grid-cols-1'
+                  }`}
+                >
+                  <label className="block min-w-0">
                     <span className="mb-1 block text-[0.75rem] font-medium text-[var(--color-text-secondary)]">
-                      Panel B
+                      {viewMode === 'compare' ? 'Panel A' : 'Kategoria'}
                     </span>
                     <select
                       disabled={isExporting}
-                      value={catB}
+                      value={catA}
                       onChange={(e) => {
                         haptic('tick');
-                        onChangeCatB(e.target.value as CategoryId);
+                        onChangeCatA(e.target.value as CategoryId);
                       }}
-                      className="min-h-[42px] w-full rounded-[12px] border border-[var(--color-border-input)] bg-[var(--color-surface)] px-3 py-2 text-base text-[var(--color-text-strong)] md:text-sm"
+                      className="min-h-[42px] w-full rounded-[12px] border border-[var(--color-border-input)] bg-[var(--color-surface)] px-2.5 py-2 text-sm text-[var(--color-text-strong)]"
                     >
                       {CATEGORIES.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.label}
+                          {c.shortLabel}
                         </option>
                       ))}
                     </select>
                   </label>
-                )}
-              </div>
-            </div>
 
-            <div>
-              <span className="mb-1.5 block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
-                Proporcje kadru
-              </span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {ASPECT_RATIO_LIST.map((spec) => {
-                  const active = ratio === spec.id;
-                  return (
-                    <button
-                      key={spec.id}
-                      type="button"
-                      disabled={isExporting}
-                      aria-pressed={active}
-                      onClick={() => {
-                        haptic('tick');
-                        onChangeRatio(spec.id);
-                      }}
-                      className={`pressable flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[12px] border px-2 py-2 text-center text-[0.75rem] font-semibold disabled:opacity-50 ${
-                        active
-                          ? 'border-[var(--color-accent-solid)] bg-[var(--color-accent-subtle)] text-[var(--color-accent-text)]'
-                          : 'border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-[var(--color-text-body)] hover:bg-[var(--color-surface-subtle)]'
-                      }`}
-                    >
-                      <RatioIcon ratio={spec.id} />
-                      <span className="tabular-nums">{spec.shortLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <span className="mb-1.5 block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
-                  Czas
-                </span>
-                <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--color-surface-muted)] p-1">
-                  {DURATIONS.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      disabled={isExporting}
-                      aria-pressed={duration === d}
-                      onClick={() => {
-                        haptic('tick');
-                        onChangeDuration(d);
-                      }}
-                      className={`min-h-[34px] rounded-[8px] text-[0.75rem] font-semibold tabular-nums transition-colors duration-150 disabled:opacity-50 ${
-                        duration === d
-                          ? 'surface-segment text-[var(--color-text-strong)]'
-                          : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
-                      }`}
-                    >
-                      {d}s
-                    </button>
-                  ))}
+                  {viewMode === 'compare' && (
+                    <label className="block min-w-0">
+                      <span className="mb-1 block text-[0.75rem] font-medium text-[var(--color-text-secondary)]">
+                        Panel B
+                      </span>
+                      <select
+                        disabled={isExporting}
+                        value={catB}
+                        onChange={(e) => {
+                          haptic('tick');
+                          onChangeCatB(e.target.value as CategoryId);
+                        }}
+                        className="min-h-[42px] w-full rounded-[12px] border border-[var(--color-border-input)] bg-[var(--color-surface)] px-2.5 py-2 text-sm text-[var(--color-text-strong)]"
+                      >
+                        {CATEGORIES.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.shortLabel}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
               </div>
 
               <div>
                 <span className="mb-1.5 block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
-                  Styl mapy
+                  Proporcje kadru
                 </span>
-                <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--color-surface-muted)] p-1">
-                  {MAP_THEME_LIST.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      disabled={isExporting}
-                      aria-pressed={mapStyle === t.id}
-                      onClick={() => {
-                        haptic('tick');
-                        onChangeMapStyle(t.id);
-                      }}
-                      className={`min-h-[34px] rounded-[8px] text-[0.75rem] font-semibold transition-colors duration-150 disabled:opacity-50 ${
-                        mapStyle === t.id
-                          ? 'surface-segment text-[var(--color-text-strong)]'
-                          : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-3 gap-1.5">
+                  {ASPECT_RATIO_LIST.map((item) => {
+                    const active = ratio === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        disabled={isExporting}
+                        aria-pressed={active}
+                        onClick={() => {
+                          haptic('tick');
+                          onChangeRatio(item.id);
+                        }}
+                        className={`pressable flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-[12px] border px-2 py-1.5 text-center text-[0.75rem] font-semibold disabled:opacity-50 ${
+                          active
+                            ? 'border-[var(--color-accent-solid)] bg-[var(--color-accent-subtle)] text-[var(--color-accent-text)]'
+                            : 'border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-[var(--color-text-body)] hover:bg-[var(--color-surface-subtle)]'
+                        }`}
+                      >
+                        <RatioIcon ratio={item.id} />
+                        <span className="tabular-nums">{item.shortLabel}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
-                  Dopasuj kadr do zasięgu
-                </span>
-                <span className="block text-[0.75rem] text-[var(--color-text-secondary)]">
-                  {autoFit ? 'Przybliża do obszaru 15\u00A0min' : 'Stała skala do porównań'}
-                </span>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <span className="mb-1.5 block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
+                    Czas
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--color-surface-muted)] p-1">
+                    {DURATIONS.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        disabled={isExporting}
+                        aria-pressed={duration === d}
+                        onClick={() => {
+                          haptic('tick');
+                          onChangeDuration(d);
+                        }}
+                        className={`min-h-[34px] rounded-[8px] text-[0.75rem] font-semibold tabular-nums transition-colors duration-150 disabled:opacity-50 ${
+                          duration === d
+                            ? 'surface-segment text-[var(--color-text-strong)]'
+                            : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
+                        }`}
+                      >
+                        {d}s
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="mb-1.5 block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
+                    Styl mapy
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 rounded-[12px] bg-[var(--color-surface-muted)] p-1">
+                    {MAP_THEME_LIST.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        disabled={isExporting}
+                        aria-pressed={mapStyle === t.id}
+                        onClick={() => {
+                          haptic('tick');
+                          onChangeMapStyle(t.id);
+                        }}
+                        className={`min-h-[34px] rounded-[8px] text-[0.75rem] font-semibold transition-colors duration-150 disabled:opacity-50 ${
+                          mapStyle === t.id
+                            ? 'surface-segment text-[var(--color-text-strong)]'
+                            : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoFit}
-                aria-label="Dopasuj kadr do zasięgu"
-                disabled={isExporting}
-                onClick={() => {
-                  haptic('tick');
-                  onChangeAutoFit(!autoFit);
-                }}
-                className={`relative inline-flex h-7 w-11 shrink-0 items-center rounded-full border border-transparent transition-colors duration-150 disabled:opacity-50 ${
-                  autoFit ? 'bg-[var(--color-accent-solid)]' : 'bg-[var(--color-border-strong)]'
-                }`}
-              >
-                <span
-                  className={`inline-block h-5 w-5 rounded-full bg-[var(--color-surface)] shadow-xs transition-transform duration-150 ease-out ${
-                    autoFit ? 'translate-x-[20px]' : 'translate-x-[3px]'
+
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="block text-[0.8125rem] font-semibold text-[var(--color-text-strong)]">
+                    Dopasuj kadr do zasięgu
+                  </span>
+                  <span className="block text-[0.75rem] text-[var(--color-text-secondary)]">
+                    {autoFit ? 'Przybliża do obszaru 15\u00A0min' : 'Stała skala do porównań'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoFit}
+                  aria-label="Dopasuj kadr do zasięgu"
+                  disabled={isExporting}
+                  onClick={() => {
+                    haptic('tick');
+                    onChangeAutoFit(!autoFit);
+                  }}
+                  className={`relative inline-flex h-7 w-11 shrink-0 items-center rounded-full border border-transparent transition-colors duration-150 disabled:opacity-50 ${
+                    autoFit ? 'bg-[var(--color-accent-solid)]' : 'bg-[var(--color-border-strong)]'
                   }`}
-                />
-              </button>
+                >
+                  <span
+                    className={`inline-block h-5 w-5 rounded-full bg-[var(--color-surface)] shadow-xs transition-transform duration-150 ease-out ${
+                      autoFit ? 'translate-x-[20px]' : 'translate-x-[3px]'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
+          </div>
+
+          {/* Dynamic scroll-more fade + tappable cue so mobile users immediately see there are more options below */}
+          <div
+            aria-hidden={!hasMoreBelow}
+            className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-center bg-gradient-to-t from-[var(--color-surface)] via-[var(--color-surface)]/85 to-transparent pb-2 pt-8 transition-opacity duration-200 ${
+              hasMoreBelow ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <button
+              type="button"
+              tabIndex={hasMoreBelow ? 0 : -1}
+              onClick={handleScrollToMore}
+              className="surface-control pressable pointer-events-auto inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 text-[0.75rem] font-semibold text-[var(--color-text-body)]"
+            >
+              <span>Więcej opcji</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            </button>
           </div>
         </div>
 
         <div
-          className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-5 pt-3.5 md:px-6 md:py-4"
+          className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface)] px-5 pt-3 md:px-6 md:py-4"
           style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}
         >
           {exportProgress ? (
@@ -510,4 +598,4 @@ export function ExportDialog({
       </div>
     </dialog>
   );
-}
+});

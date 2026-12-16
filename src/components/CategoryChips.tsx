@@ -1,3 +1,5 @@
+import { ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CATEGORIES, CATEGORY_MAP } from '../config/categories';
 import type { CategoryId } from '../types/geo';
 import { formatNumberPl } from '../utils/format';
@@ -12,56 +14,98 @@ interface CategoryChipsProps {
 }
 
 export function CategoryChips({ activeCategory, totals, hasRoute, onSelect }: CategoryChipsProps) {
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollCue = useCallback(() => {
+    const el = railRef.current;
+    if (!el) return;
+    setCanScrollRight(el.scrollWidth - el.scrollLeft - el.clientWidth > 14);
+  }, []);
+
+  useEffect(() => {
+    const el = railRef.current;
+    if (!el) return;
+    updateScrollCue();
+    const ro = new ResizeObserver(updateScrollCue);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateScrollCue, hasRoute]);
+
+  const handleNudgeRight = () => {
+    const el = railRef.current;
+    if (!el) return;
+    haptic('tick');
+    el.scrollBy({ left: 190, behavior: 'smooth' });
+  };
+
   return (
-    <div
-      role="group"
-      aria-label="Kategorie miejsc"
-      className="chip-rail flex min-w-0 items-center gap-1.5 overflow-x-auto py-1 pe-8 ps-0.5"
-    >
-      {CATEGORIES.map((cat) => {
-        const active = cat.id === activeCategory;
-        const count = hasRoute ? totals[cat.index] : undefined;
-        return (
-          <button
-            key={cat.id}
-            type="button"
-            aria-pressed={active}
-            title={cat.label}
-            onClick={() => {
-              haptic('select');
-              onSelect(cat.id);
-            }}
-            style={
-              active
-                ? {
-                    backgroundColor: cat.bg,
-                    borderColor: cat.border,
-                    color: cat.ink,
-                  }
-                : undefined
-            }
-            className={`pressable flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 ps-2.5 text-[0.8125rem] font-medium leading-[1.2] md:min-h-[38px] ${
-              active
-                ? 'border shadow-xs'
-                : 'surface-control text-[var(--color-text-strong)] hover:bg-[var(--color-surface-subtle)]'
-            }`}
-          >
-            <span style={{ color: cat.ink }} className="flex shrink-0 items-center">
-              <CategoryIcon id={cat.id} className="h-3.5 w-3.5" strokeWidth={1.9} />
-            </span>
-            <span>{cat.shortLabel}</span>
-            {count !== undefined && (
-              <span
-                className={`tabular-nums text-[0.75rem] font-semibold ${
-                  active ? 'opacity-90' : 'text-[var(--color-text-secondary)]'
-                }`}
-              >
-                {formatNumberPl(count)}
+    <div className="relative flex min-w-0 items-center">
+      <div
+        ref={railRef}
+        onScroll={updateScrollCue}
+        role="group"
+        aria-label="Kategorie miejsc"
+        className={`chip-rail flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 ps-0.5 ${
+          canScrollRight ? 'chip-rail-fade pe-10' : 'pe-2'
+        }`}
+      >
+        {CATEGORIES.map((cat) => {
+          const active = cat.id === activeCategory;
+          const count = hasRoute ? totals[cat.index] : undefined;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              aria-pressed={active}
+              title={cat.label}
+              onClick={() => {
+                haptic('select');
+                onSelect(cat.id);
+              }}
+              style={
+                active
+                  ? {
+                      backgroundColor: cat.bg,
+                      borderColor: cat.border,
+                      color: cat.ink,
+                    }
+                  : undefined
+              }
+              className={`pressable flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 ps-2.5 text-[0.8125rem] font-medium leading-[1.2] md:min-h-[38px] ${
+                active
+                  ? 'border shadow-xs'
+                  : 'surface-control text-[var(--color-text-strong)] hover:bg-[var(--color-surface-subtle)]'
+              }`}
+            >
+              <span style={{ color: cat.ink }} className="flex shrink-0 items-center">
+                <CategoryIcon id={cat.id} className="h-3.5 w-3.5" strokeWidth={1.9} />
               </span>
-            )}
-          </button>
-        );
-      })}
+              <span>{cat.shortLabel}</span>
+              {count !== undefined && (
+                <span
+                  className={`tabular-nums text-[0.75rem] font-semibold ${
+                    active ? 'opacity-90' : 'text-[var(--color-text-secondary)]'
+                  }`}
+                >
+                  {formatNumberPl(count)}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {canScrollRight && (
+        <button
+          type="button"
+          onClick={handleNudgeRight}
+          aria-label="Przewiń kategorie w prawo"
+          className="surface-control pressable absolute right-0 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--color-text-body)]"
+        >
+          <ChevronRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

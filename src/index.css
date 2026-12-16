@@ -193,36 +193,36 @@
 .chip-rail {
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  mask-image: linear-gradient(to right, black 0%, black calc(100% - 28px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 28px), transparent 100%);
+}
+.chip-rail-fade {
+  mask-image: linear-gradient(to right, black 0%, black calc(100% - 44px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 44px), transparent 100%);
 }
 .chip-rail::-webkit-scrollbar {
   display: none;
 }
 
-/* Contextual icon cross-fade (opacity-only under reduced motion) */
+/* Contextual icon cross-fade (pure GPU opacity + scale, no mobile blur stutter) */
 .icon-swap-item {
   transition-property: opacity;
-  transition-duration: 180ms;
+  transition-duration: 160ms;
   transition-timing-function: ease-out;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .icon-swap-item {
-    transition-property: opacity, transform, filter;
-    transition-duration: 300ms;
+    transition-property: opacity, transform;
+    transition-duration: 240ms;
     transition-timing-function: var(--ease-spring);
   }
   .icon-swap-hidden {
     opacity: 0;
-    transform: scale(0.25);
-    filter: blur(4px);
+    transform: scale(0.5);
     pointer-events: none;
   }
   .icon-swap-visible {
     opacity: 1;
     transform: scale(1);
-    filter: blur(0px);
   }
 }
 
@@ -260,13 +260,11 @@
 @keyframes hero-enter {
   from {
     opacity: 0;
-    transform: translateY(12px);
-    filter: blur(4px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 
@@ -321,8 +319,14 @@ dialog.export-dialog {
 }
 
 dialog.export-dialog::backdrop {
-  background-color: oklch(0.150 0.0080 85 / 0.38);
-  backdrop-filter: blur(4px);
+  background-color: oklch(0.150 0.0080 85 / 0.42);
+}
+
+@media (min-width: 768px) {
+  dialog.export-dialog::backdrop {
+    background-color: oklch(0.150 0.0080 85 / 0.36);
+    backdrop-filter: blur(4px);
+  }
 }
 
 @keyframes sheet-up {
@@ -460,11 +464,10 @@ input[type="range"].timeline-slider::-moz-range-thumb {
 
 @media (prefers-reduced-motion: no-preference) {
   .welcome-content {
-    transition-property: opacity, transform, filter;
+    transition-property: opacity, transform;
   }
   .welcome-overlay[data-open="false"] .welcome-content {
-    transform: translateY(-12px) scale(0.985);
-    filter: blur(4px);
+    transform: translateY(-10px) scale(0.985);
   }
   .map-chrome-layer {
     transition-property: opacity, transform, visibility;
@@ -617,6 +620,60 @@ input[type="range"].timeline-slider::-moz-range-thumb {
 
 .optical-play {
   transform: translateX(1px);
+}
+
+/* Mobile bottom sheet snappy spring-like entrance & smooth expand/collapse accordion */
+.mobile-sheet-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition-property: grid-template-rows, opacity;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-sheet-drawer.is-expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition-duration: 320ms;
+}
+
+.mobile-sheet-drawer-inner {
+  transform: translateY(8px);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-sheet-drawer.is-expanded .mobile-sheet-drawer-inner {
+  transform: translateY(0);
+}
+
+@keyframes mobile-sheet-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.mobile-sheet-enter {
+  animation: fade-only 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-sheet-enter {
+    animation: mobile-sheet-pop 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-sheet-drawer,
+  .mobile-sheet-drawer-inner {
+    transition-duration: 0.01ms;
+    transform: none;
+  }
 }
 
 /* Responsive bottom-trailing map controls (clears mobile bottom sheet when a route is active) */

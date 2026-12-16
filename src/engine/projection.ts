@@ -166,17 +166,33 @@ export function clampCamera(
   return { centerX, centerY, scale };
 }
 
-/** Initial overview framing Bydgoszcz cleanly from Osowa Góra to Fordon, centered near the city core. */
+/**
+ * Initial overview camera: frames the full city on desktop landscape,
+ * and zooms cleanly into Stare Miasto / Śródmieście on narrow portrait mobile
+ * so the map fills the screen edge-to-edge without outer boundary mats.
+ */
 export function computeCityOverviewCamera(
   panelW: number,
   panelH: number,
   cityBBox: MetricBBox,
   dpr: number,
 ): MapCamera {
+  const safeDpr = Math.max(1, dpr);
+  const cssW = panelW / safeDpr;
+  const isPortraitMobile = cssW < 768 && panelH > panelW * 1.05;
+
+  if (isPortraitMobile) {
+    // Stare Miasto / Wyspa Młyńska / Śródmieście core in local metric coordinates
+    const centerX = -2950;
+    const centerY = -980;
+    const targetSpanX = 2400;
+    const scale = panelW / targetSpanX;
+    return clampCamera({ centerX, centerY, scale }, panelW, panelH, cityBBox, dpr);
+  }
+
   const { minScale } = getCameraScaleBounds(panelW, panelH, cityBBox, dpr);
-  const centerX = (cityBBox.minX + cityBBox.maxX) * 0.5 - 600; // slightly toward Śródmieście / Brda bend
+  const centerX = (cityBBox.minX + cityBBox.maxX) * 0.5 - 600;
   const centerY = (cityBBox.minY + cityBBox.maxY) * 0.5 + 150;
-  // Slightly closer than hard fitAll so the urban core reads with crisp architectural detail
   return clampCamera({ centerX, centerY, scale: minScale * 1.18 }, panelW, panelH, cityBBox, dpr);
 }
 

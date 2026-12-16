@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing git tag to create a release for (e.g. v0.1)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -16,6 +22,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
 
       - name: Setup Bun
@@ -29,19 +36,16 @@ jobs:
 
       - name: Build production bundle
         env:
-          VITE_RELEASE_TAG: ${{ github.ref_name }}
+          VITE_RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: bun run build
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          PRERELEASE_FLAG=""
+          args=(release create "$TAG" --title "$TAG" --generate-notes)
           if [[ "$TAG" == *-* ]]; then
-            PRERELEASE_FLAG="--prerelease"
+            args+=(--prerelease)
           fi
-          gh release create "$TAG" \
-            --title "$TAG" \
-            --generate-notes \
-            $PRERELEASE_FLAG
+          gh "${args[@]}"

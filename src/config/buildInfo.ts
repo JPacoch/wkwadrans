@@ -23,7 +23,7 @@ const repoUrl =
     ? __APP_REPO_URL__
     : 'https://github.com/JPacoch/wkwadrans';
 
-const hasReleaseTag = /^v\d+\.\d+\.\d+/i.test(rawReleaseTag);
+const hasReleaseTag = /^v\d+(?:\.\d+)*(?:-[\w.-]+)?$/i.test(rawReleaseTag);
 const releaseTag = hasReleaseTag ? rawReleaseTag : `v${version}`;
 const hasCommit = /^[0-9a-f]{7,40}$/i.test(commitSha);
 

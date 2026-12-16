@@ -86,7 +86,7 @@ describe('format utilities', () => {
   it('exposes safe GitHub repo, release, and commit URL metadata', () => {
     expect(BUILD_INFO.repoUrl).toBe('https://github.com/JPacoch/wkwadrans');
     expect(BUILD_INFO.authorUrl).toBe('https://www.jakubpacocha.com/');
-    expect(BUILD_INFO.releaseTag).toMatch(/^v\d+\.\d+\.\d+/);
+    expect(BUILD_INFO.releaseTag).toMatch(/^v\d+(?:\.\d+)*(?:-[\w.-]+)?$/i);
     if (BUILD_INFO.hasReleaseTag) {
       expect(BUILD_INFO.releaseUrl).toBe(`${BUILD_INFO.repoUrl}/releases/tag/${BUILD_INFO.releaseTag}`);
     } else {
