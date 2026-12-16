@@ -1,0 +1,63 @@
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+function readGit(cmd: string): string {
+  try {
+    return execSync(cmd, { stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf-8').trim();
+  } catch {
+    return '';
+  }
+}
+
+function getBuildDefines() {
+  const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
+    version?: string;
+  };
+
+  const envTag =
+    process.env.VITE_RELEASE_TAG ||
+    (process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : '') ||
+    '';
+  const gitTag =
+    readGit('git describe --tags --exact-match HEAD') ||
+    readGit('git describe --tags --abbrev=0');
+  const rawTag = envTag || gitTag;
+  const fallbackVersion = pkg.version ?? '1.0.0';
+  const normalizedVersion = (rawTag || fallbackVersion).replace(/^v/i, '');
+  const releaseTag = rawTag ? (rawTag.startsWith('v') ? rawTag : `v${rawTag}`) : '';
+
+  const envSha =
+    process.env.VERCEL_GIT_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    process.env.CF_PAGES_COMMIT_SHA ||
+    process.env.COMMIT_REF ||
+    '';
+  const commitSha = readGit('git rev-parse HEAD') || envSha;
+  const commitShort =
+    readGit('git rev-parse --short HEAD') || (commitSha ? commitSha.slice(0, 7) : '');
+  const commitDate = readGit('git log -1 --format=%cs');
+  const buildDate = commitDate || new Date().toISOString().slice(0, 10);
+
+  return {
+    __APP_VERSION__: JSON.stringify(normalizedVersion),
+    __APP_RELEASE_TAG__: JSON.stringify(releaseTag),
+    __APP_COMMIT_SHA__: JSON.stringify(commitSha),
+    __APP_COMMIT_SHORT__: JSON.stringify(commitShort),
+    __APP_BUILD_DATE__: JSON.stringify(buildDate),
+    __APP_REPO_URL__: JSON.stringify('https://github.com/JPacoch/wkwadrans'),
+  };
+}
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  define: getBuildDefines(),
+  worker: {
+    format: 'es',
+  },
+  build: {
+    target: 'es2022',
+  },
+});

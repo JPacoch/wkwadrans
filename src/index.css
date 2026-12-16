@@ -1,0 +1,638 @@
+@import "@fontsource/plus-jakarta-sans/400.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/*
+ * Two-tier OKLCH color system (strictly inside sRGB gamut).
+ * Components consume only semantic --color-* role tokens below.
+ */
+:root {
+  /* Tier 1 - Primitives (warm paper neutral H=85, cobalt H=262, emerald H=154, crimson H=24) */
+  --stone-0: oklch(1.000 0.0000 85);
+  --stone-50: oklch(0.986 0.0040 85);
+  --stone-100: oklch(0.960 0.0080 85);
+  --stone-150: oklch(0.930 0.0090 85);
+  --stone-200: oklch(0.888 0.0100 85);
+  --stone-300: oklch(0.818 0.0110 85);
+  --stone-500: oklch(0.580 0.0120 85);
+  --stone-600: oklch(0.490 0.0110 85);
+  --stone-700: oklch(0.385 0.0100 85);
+  --stone-900: oklch(0.215 0.0100 85);
+  --stone-950: oklch(0.150 0.0080 85);
+
+  --cobalt-50: oklch(0.956 0.0187 262);
+  --cobalt-100: oklch(0.914 0.0372 262);
+  --cobalt-600: oklch(0.505 0.2000 262);
+  --cobalt-700: oklch(0.440 0.1850 262);
+
+  --emerald-50: oklch(0.960 0.0250 154);
+  --emerald-700: oklch(0.460 0.1067 154);
+
+  --crimson-50: oklch(0.960 0.0177 24);
+  --crimson-700: oklch(0.470 0.1787 24);
+
+  /* Tier 2 - Semantic role tokens */
+  --color-canvas: var(--stone-100);
+  --color-surface: var(--stone-0);
+  --color-surface-subtle: var(--stone-50);
+  --color-surface-muted: var(--stone-150);
+  --color-surface-hover: var(--stone-150);
+  --color-surface-active: var(--stone-200);
+  --color-surface-inverse: var(--stone-950);
+
+  --color-border-subtle: var(--stone-200);
+  --color-border-strong: var(--stone-300);
+  --color-border-input: var(--stone-500);
+
+  --color-text-strong: var(--stone-900);
+  --color-text-body: var(--stone-700);
+  --color-text-secondary: var(--stone-600);
+  --color-text-inverse: var(--stone-0);
+
+  --color-accent-subtle: var(--cobalt-50);
+  --color-accent-muted: var(--cobalt-100);
+  --color-accent-solid: var(--cobalt-600);
+  --color-accent-solid-hover: var(--cobalt-700);
+  --color-accent-text: var(--cobalt-700);
+  --color-accent-shimmer: oklch(0.490 0.1033 240);
+
+  --color-focus: var(--cobalt-600);
+
+  --color-success-bg: var(--emerald-50);
+  --color-success-text: var(--emerald-700);
+  --color-danger-bg: var(--crimson-50);
+  --color-danger-text: var(--crimson-700);
+
+  /* Motion curve */
+  --ease-spring: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layered transparent elevation shadows (paired with border: 1px solid transparent) */
+  --shadow-control:
+    0 1px 2px oklch(0 0 0 / 0.05),
+    0 2px 6px oklch(0 0 0 / 0.04),
+    0 0 0 1px oklch(0 0 0 / 0.07);
+  --shadow-floating:
+    0 1px 2px oklch(0 0 0 / 0.05),
+    0 8px 24px oklch(0 0 0 / 0.09),
+    0 0 0 1px oklch(0 0 0 / 0.07);
+  --shadow-sheet:
+    0 -2px 10px oklch(0 0 0 / 0.06),
+    0 -12px 32px oklch(0 0 0 / 0.10),
+    0 0 0 1px oklch(0 0 0 / 0.07);
+  --shadow-dialog:
+    0 4px 12px oklch(0 0 0 / 0.08),
+    0 24px 56px oklch(0 0 0 / 0.18),
+    0 0 0 1px oklch(0 0 0 / 0.08);
+  --shadow-segment:
+    0 1px 2px oklch(0 0 0 / 0.08),
+    0 0 0 1px oklch(0 0 0 / 0.05);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-text-strong);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    color-scheme: light;
+    text-align: start;
+    overscroll-behavior: none;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-muted);
+    color: var(--color-text-strong);
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-position: from-font;
+    text-decoration-thickness: from-font;
+    text-decoration-skip-ink: auto;
+  }
+}
+
+/* Floating surface recipes: shadow for elevation + transparent border for forced-colors mode */
+@layer components {
+  .surface-control {
+    background-color: var(--color-surface);
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-control);
+  }
+
+  .surface-floating {
+    background-color: var(--color-surface);
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-floating);
+  }
+
+  .surface-sheet {
+    background-color: var(--color-surface);
+    border-top: 1px solid transparent;
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .surface-segment {
+    background-color: var(--color-surface);
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-segment);
+  }
+
+  .surface-dialog {
+    background-color: var(--color-surface);
+    border: 1px solid transparent;
+    box-shadow: var(--shadow-dialog);
+  }
+}
+
+/* Exact 0.96 tactile press scale (never applied when disabled) */
+.pressable {
+  transition-property: transform, background-color, color, border-color, box-shadow, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+.pressable:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+/* Scroll containment for overlays, popovers and chip rails */
+.scroll-contain {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chip-rail {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(to right, black 0%, black calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 28px), transparent 100%);
+}
+.chip-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Contextual icon cross-fade (opacity-only under reduced motion) */
+.icon-swap-item {
+  transition-property: opacity;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon-swap-item {
+    transition-property: opacity, transform, filter;
+    transition-duration: 300ms;
+    transition-timing-function: var(--ease-spring);
+  }
+  .icon-swap-hidden {
+    opacity: 0;
+    transform: scale(0.25);
+    filter: blur(4px);
+    pointer-events: none;
+  }
+  .icon-swap-visible {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-swap-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .icon-swap-visible {
+    opacity: 1;
+  }
+}
+
+/* Entrances (gated on reduced-motion) */
+@keyframes popover-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fade-only {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.animate-popover {
+  transform-origin: top center;
+  animation: fade-only 150ms ease-out both;
+}
+
+.animate-hero-1,
+.animate-hero-2,
+.animate-hero-3,
+.animate-hero-4 {
+  animation: fade-only 200ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-popover {
+    animation: popover-enter 220ms var(--ease-spring) both;
+  }
+  .animate-hero-1 {
+    animation: hero-enter 320ms ease-out 0ms both;
+  }
+  .animate-hero-2 {
+    animation: hero-enter 320ms ease-out 100ms both;
+  }
+  .animate-hero-3 {
+    animation: hero-enter 320ms ease-out 200ms both;
+  }
+  .animate-hero-4 {
+    animation: hero-enter 320ms ease-out 300ms both;
+  }
+}
+
+/* Mobile-native slide-up sheet on < 768px; centered modal on >= 768px */
+dialog.export-dialog {
+  margin: auto 0 0 0;
+  padding: 0;
+  color: var(--color-text-strong);
+  background: transparent;
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  dialog.export-dialog {
+    margin: auto;
+    max-width: min(calc(100% - 32px), 780px);
+    max-height: calc(100dvh - 32px);
+  }
+}
+
+dialog.export-dialog::backdrop {
+  background-color: oklch(0.150 0.0080 85 / 0.38);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dialog-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+dialog.export-dialog[open] > .export-dialog-card {
+  animation: fade-only 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.export-dialog[open] > .export-dialog-card {
+    animation: sheet-up 360ms var(--ease-spring) both;
+  }
+  @media (min-width: 768px) {
+    dialog.export-dialog[open] > .export-dialog-card {
+      animation: dialog-pop 300ms var(--ease-spring) both;
+    }
+  }
+}
+
+/* Scrubbable timeline range input (generous touch target height) */
+input[type="range"].timeline-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  height: 36px;
+  touch-action: none;
+}
+input[type="range"].timeline-slider:disabled {
+  cursor: not-allowed;
+}
+input[type="range"].timeline-slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: transparent;
+}
+input[type="range"].timeline-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--color-surface);
+  border: 2.5px solid var(--color-text-strong);
+  box-shadow: 0 1px 5px oklch(0 0 0 / 0.24);
+  margin-top: -7.5px;
+  transition-property: transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+input[type="range"].timeline-slider::-moz-range-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: transparent;
+}
+input[type="range"].timeline-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--color-surface);
+  border: 2.5px solid var(--color-text-strong);
+  box-shadow: 0 1px 5px oklch(0 0 0 / 0.24);
+}
+@media (hover: hover) {
+  input[type="range"].timeline-slider:not(:disabled)::-webkit-slider-thumb:hover {
+    transform: scale(1.16);
+  }
+  input[type="range"].timeline-slider:not(:disabled)::-moz-range-thumb:hover {
+    transform: scale(1.16);
+  }
+}
+
+/* Smooth reversible welcome <-> map overlay transitions (shorter exit than enter) */
+.welcome-overlay {
+  transition-property: opacity, visibility;
+  transition-duration: 360ms;
+  transition-timing-function: var(--ease-spring);
+}
+.welcome-overlay[data-open="false"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-duration: 280ms;
+  transition-timing-function: ease-out;
+}
+
+.welcome-content {
+  transition-property: opacity;
+  transition-duration: 340ms;
+  transition-timing-function: var(--ease-spring);
+}
+.welcome-overlay[data-open="false"] .welcome-content {
+  opacity: 0;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+}
+
+.map-chrome-layer {
+  transition-property: opacity, visibility;
+  transition-duration: 280ms;
+  transition-timing-function: ease-out;
+}
+.map-chrome-layer[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 80ms;
+}
+.map-chrome-layer[data-visible="false"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-duration: 160ms;
+  transition-delay: 0ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-content {
+    transition-property: opacity, transform, filter;
+  }
+  .welcome-overlay[data-open="false"] .welcome-content {
+    transform: translateY(-12px) scale(0.985);
+    filter: blur(4px);
+  }
+  .map-chrome-layer {
+    transition-property: opacity, transform, visibility;
+    transition-duration: 340ms;
+    transition-timing-function: var(--ease-spring);
+  }
+  .map-chrome-layer[data-visible="false"] {
+    transform: translateY(-8px) scale(0.99);
+    transition-duration: 160ms;
+  }
+  .map-chrome-layer.from-bottom[data-visible="false"] {
+    transform: translateY(10px) scale(0.99);
+  }
+}
+
+/* Signature Google/Notion-style animated "w kwadrans" hero phrase (no background box) */
+@keyframes kwadrans-draw {
+  from {
+    stroke-dashoffset: 260;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes kwadrans-shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.kwadrans-phrase {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  padding: 0 0.04em 0.14em;
+  margin-top: 0.04em;
+  border-radius: 0.18em;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: 1.08;
+  transition-property: transform;
+  transition-duration: 240ms;
+  transition-timing-function: var(--ease-spring);
+}
+
+.kwadrans-text {
+  color: var(--color-accent-text);
+  background-image: linear-gradient(
+    in oklab 105deg,
+    var(--color-accent-text) 0%,
+    var(--color-accent-solid) 42%,
+    var(--color-accent-shimmer) 70%,
+    var(--color-accent-text) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (forced-colors: active) {
+  .kwadrans-text {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+.kwadrans-underline {
+  position: absolute;
+  left: 0.02em;
+  right: 0.02em;
+  bottom: 0;
+  width: calc(100% - 0.04em);
+  height: 0.18em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.kwadrans-underline-path {
+  stroke: var(--color-accent-solid);
+  stroke-dasharray: 260;
+  stroke-dashoffset: 0;
+  transition-property: stroke, stroke-width;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kwadrans-text {
+    animation: kwadrans-shimmer 7.5s ease-in-out 1s infinite;
+  }
+  .kwadrans-underline-path {
+    animation: kwadrans-draw 620ms var(--ease-spring) 340ms both;
+  }
+  .kwadrans-phrase[data-pulse="true"] .kwadrans-underline-path {
+    animation: kwadrans-draw 460ms var(--ease-spring) both;
+  }
+  .kwadrans-phrase:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (hover: hover) {
+  .kwadrans-phrase:hover .kwadrans-underline-path {
+    stroke: var(--color-accent-solid-hover);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .kwadrans-phrase:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Smooth swap animation when toggling Compare mode controls */
+@keyframes mode-swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-mode-swap {
+  animation: fade-only 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-mode-swap {
+    animation: mode-swap-in 240ms var(--ease-spring) both;
+  }
+}
+
+.optical-play {
+  transform: translateX(1px);
+}
+
+/* Responsive bottom-trailing map controls (clears mobile bottom sheet when a route is active) */
+.map-controls-corner {
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.map-controls-corner.has-mobile-sheet {
+  bottom: max(168px, calc(164px + env(safe-area-inset-bottom)));
+}
+
+@media (min-width: 768px) {
+  .map-controls-corner,
+  .map-controls-corner.has-mobile-sheet {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}

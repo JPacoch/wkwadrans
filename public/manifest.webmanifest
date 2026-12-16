@@ -1,0 +1,19 @@
+{
+  "name": "w kwadrans - Bydgoszcz w 15 minut",
+  "short_name": "w kwadrans",
+  "description": "Sprawdź, dokąd dotrzesz w Bydgoszczy w 15 minut pieszo lub rowerem.",
+  "lang": "pl",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#F4F1EC",
+  "background_color": "#F4F1EC",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

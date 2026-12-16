@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out/
+*.tgz
+
+# Vercel
+.vercel/
+
+# Python & offline OSM cache
+.venv/
+__pycache__/
+*.py[cod]
+scripts/.cache/
+*.osm.pbf
+
+# Tests & coverage
+coverage/
+*.lcov
+
+# Logs
+logs/
+*.log
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Caches & type info
+.eslintcache
+.cache/
+*.tsbuildinfo
+
+# Editors & OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
