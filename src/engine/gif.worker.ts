@@ -43,7 +43,7 @@ workerSelf.onmessage = (ev: MessageEvent<GifWorkerRequest>) => {
       height = msg.height;
       const sample = new Uint8Array(msg.paletteSample);
       palette = quantize(sample, 256, { format: 'rgb565' });
-      encoder = GIFEncoder({ initialCapacity: 256 * 1024 });
+      encoder = GIFEncoder({ initialCapacity: 1024 * 1024 });
       isFirst = true;
       workerSelf.postMessage({ type: 'ready' });
       return;

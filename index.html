@@ -3,19 +3,83 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>w kwadrans - Bydgoszcz w 15 minut</title>
+    <title>w kwadrans - mapa 15 minut w Bydgoszczy</title>
     <meta
       name="description"
-      content="Sprawdź, dokąd dotrzesz w Bydgoszczy w 15 minut pieszo lub rowerem. Przeglądaj swobodnie mapę, wpisz dowolny adres i porównuj kawiarnie, parki czy przystanki."
+      content="Sprawdź, dokąd dotrzesz w Bydgoszczy w 15 minut pieszo lub rowerem. Wpisz adres, odkrywaj przystanki, parki, sklepy czy kawiarnie i pobierz gotową animację."
     />
-    <meta name="theme-color" content="#F4F1EC" />
+    <meta
+      name="keywords"
+      content="w kwadrans, miasto 15-minutowe, Bydgoszcz, mapa zasięgu, izochrona, pieszo, rower, przystanki, parki, OpenStreetMap"
+    />
+    <meta name="author" content="Jakub Pacocha" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="%SITE_URL%/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pl_PL" />
+    <meta property="og:site_name" content="w kwadrans" />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:title" content="w kwadrans - sprawdź, co masz w 15 minut w Bydgoszczy" />
+    <meta
+      property="og:description"
+      content="Interaktywna mapa zasięgu 15 minut w Bydgoszczy. Wpisz adres i porównuj przystanki, parki, sklepy czy kawiarnie pieszo lub rowerem."
+    />
+    <meta property="og:image" content="%SITE_URL%/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="w kwadrans - mapa zasięgu 15 minut w Bydgoszczy z zaznaczoną siecią ulic od Starego Rynku"
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="w kwadrans - mapa 15 minut w Bydgoszczy" />
+    <meta
+      name="twitter:description"
+      content="Wpisz adres w Bydgoszczy i zobacz, dokąd dotrzesz w 15 minut pieszo lub rowerem."
+    />
+    <meta name="twitter:image" content="%SITE_URL%/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="w kwadrans - mapa zasięgu 15 minut w Bydgoszczy"
+    />
+
+    <meta name="theme-color" content="#F5F6F8" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="w kwadrans" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/logo.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "w kwadrans",
+        "url": "%SITE_URL%/",
+        "inLanguage": "pl",
+        "applicationCategory": "NavigationApplication",
+        "operatingSystem": "Web",
+        "description": "Interaktywna mapa miasta 15-minutowego dla Bydgoszczy. Sprawdź zasięg spaceru lub jazdy rowerem z dowolnego adresu.",
+        "image": "%SITE_URL%/og-image.png",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "PLN"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Jakub Pacocha",
+          "url": "https://www.jakubpacocha.com/"
+        }
+      }
+    </script>
   </head>
   <body class="antialiased">
     <div id="root"></div>

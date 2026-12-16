@@ -931,7 +931,7 @@ export function App() {
                   }`}
                 >
                   <Footprints className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                  <span>Pieszo (4,8 km/h)</span>
+                  <span>Pieszo</span>
                 </button>
                 <button
                   type="button"
@@ -947,7 +947,7 @@ export function App() {
                   }`}
                 >
                   <Bike className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                  <span>Rower (15 km/h)</span>
+                  <span>Rower</span>
                 </button>
               </div>
 

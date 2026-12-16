@@ -26,8 +26,8 @@ export const ASPECT_RATIOS: Record<AspectRatioId, AspectRatioSpec> = {
     height: 1920,
     mp4Width: 1080,
     mp4Height: 1920,
-    gifWidth: 540,
-    gifHeight: 960,
+    gifWidth: 720,
+    gifHeight: 1280,
   },
   '1:1': {
     id: '1:1',
@@ -38,8 +38,8 @@ export const ASPECT_RATIOS: Record<AspectRatioId, AspectRatioSpec> = {
     height: 1080,
     mp4Width: 1080,
     mp4Height: 1080,
-    gifWidth: 600,
-    gifHeight: 600,
+    gifWidth: 840,
+    gifHeight: 840,
   },
   '16:9': {
     id: '16:9',
@@ -50,8 +50,8 @@ export const ASPECT_RATIOS: Record<AspectRatioId, AspectRatioSpec> = {
     height: 1080,
     mp4Width: 1920,
     mp4Height: 1080,
-    gifWidth: 960,
-    gifHeight: 540,
+    gifWidth: 1280,
+    gifHeight: 720,
   },
 };
 

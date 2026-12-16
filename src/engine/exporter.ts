@@ -38,7 +38,7 @@ export interface ExportResult {
 
 const HOLD_SECONDS = 1.5;
 const MP4_FPS = 30;
-const GIF_FPS = 20;
+const GIF_FPS = 24;
 
 export class ExportAbortError extends Error {
   constructor() {
@@ -74,6 +74,8 @@ function createExportCanvas(
   if (!ctx) {
     throw new Error('Nie udało się utworzyć kontekstu Canvas 2D do eksportu. Spróbuj ponownie.');
   }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   return { canvas, ctx };
 }
 
@@ -125,7 +127,7 @@ async function resolveSupportedMp4Codec(
   }
 
   const pixels = width * height;
-  const bitrate = pixels > 1_500_000 ? 10_000_000 : pixels > 1_000_000 ? 7_500_000 : 6_000_000;
+  const bitrate = pixels > 1_500_000 ? 16_000_000 : pixels > 1_000_000 ? 12_000_000 : 9_000_000;
 
   const candidates: Array<{ muxerCodec: 'avc' | 'vp9'; codec: string }> = [
     { muxerCodec: 'avc', codec: 'avc1.64002a' },
@@ -310,7 +312,7 @@ async function exportWebmFallback(
   const chunks: BlobPart[] = [];
   const recorder = new MediaRecorder(stream, {
     mimeType,
-    videoBitsPerSecond: 6_500_000,
+    videoBitsPerSecond: 12_000_000,
   });
 
   recorder.ondataavailable = (ev) => {
@@ -448,13 +450,14 @@ async function exportGif(options: ExportOptions): Promise<ExportResult> {
       label: 'Budowanie palety kolorów GIF…',
     });
 
-    const sampleStride = 4;
+    const sampleFractions = [0.35, 0.7, 1.0];
+    const sampleStride = 3;
     const pixelCount = width * height;
     const samplePerFrame = Math.ceil(pixelCount / sampleStride);
-    const sampleBuf = new Uint8Array(samplePerFrame * 2 * 4);
+    const sampleBuf = new Uint8Array(samplePerFrame * sampleFractions.length * 4);
     let sPos = 0;
 
-    for (const frac of [0.6, 1.0]) {
+    for (const frac of sampleFractions) {
       renderFrame(ctx as AnyCanvas2DContext, state, state.route.maxSeconds * frac, frac, cache);
       const img = ctx.getImageData(0, 0, width, height).data;
       for (let p = 0; p < pixelCount; p += sampleStride) {

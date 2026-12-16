@@ -271,8 +271,8 @@ export const WelcomeView = memo(function WelcomeView({
               </h1>
 
               <p className="animate-hero-2 relative z-10 mt-3.5 max-w-[44ch] text-[0.9375rem] leading-[1.52] text-[var(--color-text-secondary)] [text-wrap:pretty] sm:mt-4 sm:text-[1.0625rem]">
-                Wybierz dowolny adres w&nbsp;Bydgoszczy i&nbsp;zobacz na żywo, dokąd dotrzesz
-                w&nbsp;15&nbsp;minut - pieszo lub rowerem.
+                Wpisz adres w&nbsp;Bydgoszczy i&nbsp;zobacz, dokąd dotrzesz
+                w&nbsp;15&nbsp;minut pieszo lub rowerem.
               </p>
 
               <div ref={wrapRef} className="animate-hero-3 relative z-30 mt-6 w-full text-start sm:mt-7">
@@ -286,40 +286,34 @@ export const WelcomeView = memo(function WelcomeView({
                     <button
                       type="button"
                       aria-pressed={mode === 'walk'}
-                      aria-label="Pieszo, 4,8 km/h"
                       onClick={() => {
                         haptic('tick');
                         onChangeMode('walk');
                       }}
-                      className={`relative z-10 flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-[0.8125rem] font-semibold transition-colors duration-150 sm:min-h-[38px] sm:px-3.5 ${
+                      className={`relative z-10 flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[0.8125rem] font-semibold transition-colors duration-150 sm:min-h-[38px] sm:px-4 ${
                         mode === 'walk'
                           ? 'text-[var(--color-text-strong)]'
                           : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
                       }`}
                     >
                       <Footprints className="h-4 w-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                      <span>
-                        Pieszo<span className="hidden sm:inline">&nbsp;· 4,8&nbsp;km/h</span>
-                      </span>
+                      <span>Pieszo</span>
                     </button>
                     <button
                       type="button"
                       aria-pressed={mode === 'bike'}
-                      aria-label="Rower, 15 km/h"
                       onClick={() => {
                         haptic('tick');
                         onChangeMode('bike');
                       }}
-                      className={`relative z-10 flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-[0.8125rem] font-semibold transition-colors duration-150 sm:min-h-[38px] sm:px-3.5 ${
+                      className={`relative z-10 flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-[0.8125rem] font-semibold transition-colors duration-150 sm:min-h-[38px] sm:px-4 ${
                         mode === 'bike'
                           ? 'text-[var(--color-text-strong)]'
                           : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text-strong)]'
                       }`}
                     >
                       <Bike className="h-4 w-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                      <span>
-                        Rower<span className="hidden sm:inline">&nbsp;· 15&nbsp;km/h</span>
-                      </span>
+                      <span>Rower</span>
                     </button>
                   </div>
 
@@ -547,7 +541,7 @@ export const WelcomeView = memo(function WelcomeView({
                     Eksport MP4 i&nbsp;GIF
                   </p>
                   <p className="mt-0.5 text-[0.8125rem] leading-[1.45] text-[var(--color-text-secondary)] [text-wrap:pretty]">
-                    Pobieraj gotowe animacje w&nbsp;16:9, 1:1 lub 9:16 - 100% lokalnie.
+                    Zapisz animację w&nbsp;16:9, 1:1 lub 9:16.
                   </p>
                 </div>
               </li>

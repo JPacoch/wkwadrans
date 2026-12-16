@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 function readGit(cmd: string): string {
   try {
@@ -10,6 +10,26 @@ function readGit(cmd: string): string {
   } catch {
     return '';
   }
+}
+
+function resolveSiteUrl(): string {
+  const raw =
+    process.env.VITE_SITE_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : '') ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
+    'https://wkwadrans.vercel.app';
+  return raw.replace(/\/+$/, '');
+}
+
+function siteUrlHtmlPlugin(siteUrl: string): Plugin {
+  return {
+    name: 'inject-site-url',
+    transformIndexHtml(html) {
+      return html.replaceAll('%SITE_URL%', siteUrl);
+    },
+  };
 }
 
 function getBuildDefines() {
@@ -25,7 +45,7 @@ function getBuildDefines() {
     readGit('git describe --tags --exact-match HEAD') ||
     readGit('git describe --tags --abbrev=0');
   const rawTag = envTag || gitTag;
-  const fallbackVersion = pkg.version ?? '1.0.0';
+  const fallbackVersion = pkg.version ?? '0.1.2';
   const normalizedVersion = (rawTag || fallbackVersion).replace(/^v/i, '');
   const releaseTag = rawTag ? (rawTag.startsWith('v') ? rawTag : `v${rawTag}`) : '';
 
@@ -52,7 +72,7 @@ function getBuildDefines() {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), siteUrlHtmlPlugin(resolveSiteUrl())],
   define: getBuildDefines(),
   worker: {
     format: 'es',

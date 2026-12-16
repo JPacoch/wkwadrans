@@ -213,17 +213,12 @@ export const ExportDialog = memo(function ExportDialog({
         </div>
 
         <div className="flex items-center justify-between gap-4 border-b border-[var(--color-border-subtle)] px-5 py-3 md:px-6 md:py-4">
-          <div className="min-w-0">
-            <h2
-              id={titleId}
-              className="text-[1.125rem] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-strong)] md:text-[1.1875rem]"
-            >
-              Eksportuj animację
-            </h2>
-            <p className="mt-0.5 text-[0.75rem] text-[var(--color-text-secondary)] md:text-[0.8125rem]">
-              Lokalnie w przeglądarce, +&nbsp;1,5&nbsp;s zatrzymania na końcu.
-            </p>
-          </div>
+          <h2
+            id={titleId}
+            className="min-w-0 text-[1.125rem] font-bold leading-[1.2] tracking-[-0.02em] text-[var(--color-text-strong)] md:text-[1.1875rem]"
+          >
+            Eksportuj animację
+          </h2>
           <button
             type="button"
             disabled={isExporting}
@@ -447,7 +442,7 @@ export const ExportDialog = memo(function ExportDialog({
                     Dopasuj kadr do zasięgu
                   </span>
                   <span className="block text-[0.75rem] text-[var(--color-text-secondary)]">
-                    {autoFit ? 'Przybliża do obszaru 15\u00A0min' : 'Stała skala do porównań'}
+                    {autoFit ? 'Przybliża do obszaru 15\u00A0min' : 'Stała skala'}
                   </span>
                 </div>
                 <button

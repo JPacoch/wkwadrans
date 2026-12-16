@@ -14,18 +14,18 @@
  * Components consume only semantic --color-* role tokens below.
  */
 :root {
-  /* Tier 1 - Primitives (warm paper neutral H=85, cobalt H=262, emerald H=154, crimson H=24) */
-  --stone-0: oklch(1.000 0.0000 85);
-  --stone-50: oklch(0.986 0.0040 85);
-  --stone-100: oklch(0.960 0.0080 85);
-  --stone-150: oklch(0.930 0.0090 85);
-  --stone-200: oklch(0.888 0.0100 85);
-  --stone-300: oklch(0.818 0.0110 85);
-  --stone-500: oklch(0.580 0.0120 85);
-  --stone-600: oklch(0.490 0.0110 85);
-  --stone-700: oklch(0.385 0.0100 85);
-  --stone-900: oklch(0.215 0.0100 85);
-  --stone-950: oklch(0.150 0.0080 85);
+  /* Tier 1 - Primitives (crisp neutral off-white H=255, cobalt H=262, emerald H=154, crimson H=24) */
+  --neutral-0: oklch(1.000 0.0000 255);
+  --neutral-50: oklch(0.986 0.0020 255);
+  --neutral-100: oklch(0.972 0.0030 255);
+  --neutral-150: oklch(0.942 0.0040 255);
+  --neutral-200: oklch(0.902 0.0050 255);
+  --neutral-300: oklch(0.832 0.0060 255);
+  --neutral-500: oklch(0.585 0.0080 255);
+  --neutral-600: oklch(0.490 0.0090 255);
+  --neutral-700: oklch(0.375 0.0100 255);
+  --neutral-900: oklch(0.205 0.0100 255);
+  --neutral-950: oklch(0.145 0.0080 255);
 
   --cobalt-50: oklch(0.956 0.0187 262);
   --cobalt-100: oklch(0.914 0.0372 262);
@@ -39,22 +39,22 @@
   --crimson-700: oklch(0.470 0.1787 24);
 
   /* Tier 2 - Semantic role tokens */
-  --color-canvas: var(--stone-100);
-  --color-surface: var(--stone-0);
-  --color-surface-subtle: var(--stone-50);
-  --color-surface-muted: var(--stone-150);
-  --color-surface-hover: var(--stone-150);
-  --color-surface-active: var(--stone-200);
-  --color-surface-inverse: var(--stone-950);
+  --color-canvas: var(--neutral-100);
+  --color-surface: var(--neutral-0);
+  --color-surface-subtle: var(--neutral-50);
+  --color-surface-muted: var(--neutral-150);
+  --color-surface-hover: var(--neutral-150);
+  --color-surface-active: var(--neutral-200);
+  --color-surface-inverse: var(--neutral-950);
 
-  --color-border-subtle: var(--stone-200);
-  --color-border-strong: var(--stone-300);
-  --color-border-input: var(--stone-500);
+  --color-border-subtle: var(--neutral-200);
+  --color-border-strong: var(--neutral-300);
+  --color-border-input: var(--neutral-500);
 
-  --color-text-strong: var(--stone-900);
-  --color-text-body: var(--stone-700);
-  --color-text-secondary: var(--stone-600);
-  --color-text-inverse: var(--stone-0);
+  --color-text-strong: var(--neutral-900);
+  --color-text-body: var(--neutral-700);
+  --color-text-secondary: var(--neutral-600);
+  --color-text-inverse: var(--neutral-0);
 
   --color-accent-subtle: var(--cobalt-50);
   --color-accent-muted: var(--cobalt-100);
@@ -319,12 +319,12 @@ dialog.export-dialog {
 }
 
 dialog.export-dialog::backdrop {
-  background-color: oklch(0.150 0.0080 85 / 0.42);
+  background-color: oklch(0.145 0.0080 255 / 0.42);
 }
 
 @media (min-width: 768px) {
   dialog.export-dialog::backdrop {
-    background-color: oklch(0.150 0.0080 85 / 0.36);
+    background-color: oklch(0.145 0.0080 255 / 0.36);
     backdrop-filter: blur(4px);
   }
 }

@@ -321,7 +321,7 @@ export function MobileSheet({
                 }`}
               >
                 <Footprints className="h-4 w-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                <span>Pieszo (4,8 km/h)</span>
+                <span>Pieszo</span>
               </button>
               <button
                 type="button"
@@ -337,7 +337,7 @@ export function MobileSheet({
                 }`}
               >
                 <Bike className="h-4 w-4 shrink-0" strokeWidth={1.85} aria-hidden="true" />
-                <span>Rower (15 km/h)</span>
+                <span>Rower</span>
               </button>
             </div>
 
