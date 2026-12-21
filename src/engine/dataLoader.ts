@@ -65,11 +65,17 @@ const MAJOR_DISTRICTS = new Set([
 
 const bundleCache = new Map<string, Promise<CityBundle>>();
 
+const DATA_HASH = typeof __APP_DATA_HASH__ !== 'undefined' ? __APP_DATA_HASH__ : '';
+
 function resolveDataUrl(city: CityConfig, filename: string): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   const dir = city.dataBaseUrl.startsWith('/') ? city.dataBaseUrl : `/${city.dataBaseUrl}`;
   const path = `${base}${dir.replace(/\/$/, '')}/${filename}`;
-  return new URL(path, window.location.origin).toString();
+  const url = new URL(path, window.location.origin);
+  if (DATA_HASH) {
+    url.searchParams.set('v', DATA_HASH);
+  }
+  return url.toString();
 }
 
 function projectFlatRing(ring: number[], proj: CityProjection): Float32Array {
