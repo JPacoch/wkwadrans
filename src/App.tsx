@@ -878,37 +878,47 @@ export function App() {
               </div>
 
               {viewMode === 'single' ? (
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span
-                    style={{ color: metaA.ink }}
-                    className="text-[2rem] font-bold leading-[1.05] tracking-[-0.03em] tabular-nums"
-                  >
-                    {formatNumberPl(liveCounts[0])}
-                  </span>
-                  <span className="min-w-0 truncate text-sm font-medium text-[var(--color-text-body)]">
-                    {formatCountPl(liveCounts[0], metaA.plurals).split('\u00A0').slice(1).join('\u00A0')}
-                  </span>
-                </div>
-              ) : (
-                <div className="mt-2 grid grid-cols-2 gap-3">
-                  <div className="min-w-0">
+                metaA.index < 0 ? (
+                  <p className="mt-2 text-sm font-medium text-[var(--color-text-secondary)]">
+                    Zasięg 15&nbsp;min · {mode === 'walk' ? 'pieszo' : 'rowerem'}
+                  </p>
+                ) : (
+                  <div className="mt-2 flex items-baseline gap-2">
                     <span
                       style={{ color: metaA.ink }}
-                      className="block text-[1.625rem] font-bold leading-[1.05] tracking-[-0.025em] tabular-nums"
+                      className="text-[2rem] font-bold leading-[1.05] tracking-[-0.03em] tabular-nums"
                     >
                       {formatNumberPl(liveCounts[0])}
                     </span>
+                    <span className="min-w-0 truncate text-sm font-medium text-[var(--color-text-body)]">
+                      {formatCountPl(liveCounts[0], metaA.plurals).split('\u00A0').slice(1).join('\u00A0')}
+                    </span>
+                  </div>
+                )
+              ) : (
+                <div className="mt-2 grid grid-cols-2 gap-3">
+                  <div className="min-w-0">
+                    {metaA.index >= 0 && (
+                      <span
+                        style={{ color: metaA.ink }}
+                        className="block text-[1.625rem] font-bold leading-[1.05] tracking-[-0.025em] tabular-nums"
+                      >
+                        {formatNumberPl(liveCounts[0])}
+                      </span>
+                    )}
                     <span className="block truncate text-[0.75rem] font-medium text-[var(--color-text-secondary)]">
                       {metaA.shortLabel}
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <span
-                      style={{ color: metaB.ink }}
-                      className="block text-[1.625rem] font-bold leading-[1.05] tracking-[-0.025em] tabular-nums"
-                    >
-                      {formatNumberPl(liveCounts[1])}
-                    </span>
+                    {metaB.index >= 0 && (
+                      <span
+                        style={{ color: metaB.ink }}
+                        className="block text-[1.625rem] font-bold leading-[1.05] tracking-[-0.025em] tabular-nums"
+                      >
+                        {formatNumberPl(liveCounts[1])}
+                      </span>
+                    )}
                     <span className="block truncate text-[0.75rem] font-medium text-[var(--color-text-secondary)]">
                       {metaB.shortLabel}
                     </span>

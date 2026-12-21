@@ -302,6 +302,16 @@ describe('RoutingEngine (real Bydgoszcz OSM dataset)', () => {
     expect(medBike).toBeLessThan(40);
   });
 
+  it('connects ul. Żeglarska pedestrian walk graph under the Brda railway bridges to Unii Lubelskiej sidewalks', () => {
+    const res = engine.compute(17.98469, 53.13323, 'walk', 900);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    // Before fixing the OSM foot=no gap on Unii Lubelskiej (way 301667988), walking south under
+    // the railway bridges dead-ended at lat ~53.13265 and never reached the southern sidewalks/Brda.
+    expect(res.result.edgeCount).toBeGreaterThan(1500);
+    expect(res.result.poiHitCount).toBeGreaterThan(20);
+  });
+
   it('rejects a coordinate far outside Bydgoszcz', () => {
     const res = engine.compute(17.7, 53.0, 'walk', 900);
     expect(res.ok).toBe(false);

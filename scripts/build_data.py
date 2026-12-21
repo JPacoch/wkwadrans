@@ -704,6 +704,14 @@ class BydgoszczHandler(osmium.SimpleHandler):
             else:
                 ws = eval_walk(tags)
                 bi = eval_bike(tags)
+                # OSM continuity fix (Bydgoszcz, ul. Żeglarska -> ul. Unii Lubelskiej under the Brda railway bridges):
+                # way 301667988 is tagged foot=no + sidewalk:both=separate, leaving a ~54 m gap between the
+                # southern railway bridge exit (3057574449) and the start of both sidewalks (2281222901, 415030442).
+                if w.id == 301667988 and ws is None:
+                    bridge_ids = {3057574449, 2281222901, 4383017563, 4383017564, 415030442}
+                    patch_pts = [pt for pt in coords if pt[0] in bridge_ids]
+                    if len(patch_pts) >= 2:
+                        self.ways.append(RawWay(patch_pts, WALK_SPEED_MPS, None, 2))
                 if ws is not None or bi is not None:
                     # Clip way segments loosely to bbox so far-away endpoints don't bloat graph
                     trimmed: list[tuple[int, float, float]] = []

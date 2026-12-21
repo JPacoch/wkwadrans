@@ -2,6 +2,7 @@ import {
   Coffee,
   Croissant,
   Pill,
+  Route,
   ShoppingBasket,
   ToyBrick,
   TramFront,
@@ -38,5 +39,7 @@ export function CategoryIcon({
       return <Pill className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
     case 'playground':
       return <ToyBrick className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
+    case 'none':
+      return <Route className={className} strokeWidth={strokeWidth} aria-hidden="true" />;
   }
 }

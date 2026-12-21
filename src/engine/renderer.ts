@@ -708,6 +708,7 @@ function drawPanelOverlay(
   hoverWorld: { x: number; y: number } | null,
 ): { activeCount: number; lastHitSim: number } {
   const { viewport: vp, rect, category } = panel;
+  const isReachOnly = category.index < 0;
   const isParks = category.id === 'parks';
   const rgb = theme.isDark ? category.darkRgb : category.rgb;
   const accentHex = theme.isDark ? category.darkColor : category.color;
@@ -716,16 +717,16 @@ function drawPanelOverlay(
   const cssScale = vp.scale / Math.max(0.5, dpr);
   const { pois, basemap } = data;
   const targetCat = category.index;
-  const catIndices = pois.byCategory[targetCat];
+  const catIndices = targetCat >= 0 ? pois.byCategory[targetCat] : undefined;
 
   let activeCount = 0;
   let lastHitSim = -Infinity;
   const reachedParkByEid = isParks
     ? new Map<number, { tHit: number; entX: number; entY: number }>()
     : null;
-  const hitTimeByPoi = !isParks && hoverWorld ? new Map<number, number>() : null;
+  const hitTimeByPoi = !isReachOnly && !isParks && hoverWorld ? new Map<number, number>() : null;
 
-  if (route) {
+  if (route && !isReachOnly) {
     const { poiHitCount, poiIndex, poiCategory, poiTHit } = route;
     for (let i = 0; i < poiHitCount; i++) {
       const tHit = poiTHit[i]!;
@@ -1112,7 +1113,7 @@ function drawPanelOverlay(
   }
 
   // 5. Hovered POI tooltip (for parks: hit-test single park centers; for others: category POIs)
-  if (hoverWorld) {
+  if (hoverWorld && !isReachOnly) {
     const hx = worldToScreenX(vp, hoverWorld.x);
     const hy = worldToScreenY(vp, hoverWorld.y);
     if (hx >= rect.x && hx <= rect.x + rect.width && hy >= rect.y && hy <= rect.y + rect.height) {
@@ -1426,29 +1427,32 @@ export function renderFrame(
     const compact = rect.width < 560 * s ? 0.84 : 1;
     const numSize = Math.round(56 * s * compact);
     const labelSize = Math.round(16 * s * compact);
+    const isReachOnly = category.index < 0;
 
-    let popScale = 1;
-    if (lastHitSim > -Infinity) {
-      const since = animTime - (lastHitSim / state.route.maxSeconds) * state.durationSeconds;
-      if (since >= 0 && since <= 0.24) {
-        const k = 1 - since / 0.24;
-        popScale = 1 + 0.1 * k * k;
+    if (!isReachOnly) {
+      let popScale = 1;
+      if (lastHitSim > -Infinity) {
+        const since = animTime - (lastHitSim / state.route.maxSeconds) * state.durationSeconds;
+        if (since >= 0 && since <= 0.24) {
+          const k = 1 - since / 0.24;
+          popScale = 1 + 0.1 * k * k;
+        }
       }
+
+      ctx.save();
+      ctx.translate(anchorX, anchorY);
+      ctx.scale(popScale, popScale);
+      setTabularNums(ctx);
+      setLetterSpacing(ctx, '-0.03em');
+      ctx.font = `700 ${numSize}px ${FONT_STACK}`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = catInk;
+      ctx.fillText(String(activeCount), 0, 0);
+      ctx.restore();
     }
 
-    ctx.save();
-    ctx.translate(anchorX, anchorY);
-    ctx.scale(popScale, popScale);
-    setTabularNums(ctx);
-    setLetterSpacing(ctx, '-0.03em');
-    ctx.font = `700 ${numSize}px ${FONT_STACK}`;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = catInk;
-    ctx.fillText(String(activeCount), 0, 0);
-    ctx.restore();
-
-    const labelY = anchorY + numSize + Math.round(4 * s);
+    const labelY = isReachOnly ? anchorY + Math.round(6 * s) : anchorY + numSize + Math.round(4 * s);
     ctx.font = `600 ${labelSize}px ${FONT_STACK}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'top';

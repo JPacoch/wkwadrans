@@ -45,7 +45,7 @@ function getBuildDefines() {
     readGit('git describe --tags --exact-match HEAD') ||
     readGit('git describe --tags --abbrev=0');
   const rawTag = envTag || gitTag;
-  const fallbackVersion = pkg.version ?? '0.1.2';
+  const fallbackVersion = pkg.version ?? '0.1.3';
   const normalizedVersion = (rawTag || fallbackVersion).replace(/^v/i, '');
   const releaseTag = rawTag ? (rawTag.startsWith('v') ? rawTag : `v${rawTag}`) : '';
 

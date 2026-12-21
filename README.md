@@ -24,7 +24,7 @@ W kilka sekund sprawdzisz, ile przystanków, parków, sklepów, aptek czy kawiar
 
 ## Co potrafi aplikacja
 
-- Wybierz dowolną ulicę, plac lub osiedle w Bydgoszczy, kliknij prosto na mapę albo skorzystaj z gotowych punktów startowych (*Stary Rynek*, *Wyspa Młyńska*, *Dworzec Główny*, *Bartodzieje*, *Szwederowo*, *Stary Fordon*).
+- Wybierz dowolną ulicę, plac lub osiedle w Bydgoszczy, kliknij prosto na mapę albo skorzystaj z gotowych punktów startowych (*Stary Rynek*, *Wyspa Młyńska*, *Dworzec Główny*, *Bartodzieje*, *R. Kujawskie*, *Stary Fordon*).
 - Przełączaj się między spacerem a jazdą rowerem.
 - Przeglądaj 8 kategorii miejsc: przystanki, parki i zieleń, sklepy spożywcze, apteki, kawiarnie, restauracje, place zabaw oraz piekarnie.
 - Włącz tryb **Porównaj**, aby zestawić dwie kategorie obok siebie, na przykład *Przystanki* i *Parki*.

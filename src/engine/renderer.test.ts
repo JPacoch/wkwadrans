@@ -163,6 +163,7 @@ describe('computeRenderLayout, computeInteractiveLayout & hitTestLayout', () => 
       'restaurant',
       'playground',
       'bakery',
+      'none',
     ]);
     expect(CATEGORY_MAP.coffee.index).toBe(0);
     expect(CATEGORY_MAP.bakery.index).toBe(1);
@@ -172,6 +173,7 @@ describe('computeRenderLayout, computeInteractiveLayout & hitTestLayout', () => 
     expect(CATEGORY_MAP.grocery.index).toBe(5);
     expect(CATEGORY_MAP.pharmacy.index).toBe(6);
     expect(CATEGORY_MAP.playground.index).toBe(7);
+    expect(CATEGORY_MAP.none.index).toBe(-1);
   });
 
   it('clears StaticLayerCache safely even when unused', () => {

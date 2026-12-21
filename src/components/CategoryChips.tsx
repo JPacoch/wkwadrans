@@ -52,7 +52,7 @@ export function CategoryChips({ activeCategory, totals, hasRoute, onSelect }: Ca
       >
         {CATEGORIES.map((cat) => {
           const active = cat.id === activeCategory;
-          const count = hasRoute ? totals[cat.index] : undefined;
+          const count = hasRoute && cat.index >= 0 ? totals[cat.index] : undefined;
           return (
             <button
               key={cat.id}
@@ -154,7 +154,7 @@ export function ComparePanelBadge({
           ))}
         </select>
       </div>
-      {hasRoute && (
+      {hasRoute && meta.index >= 0 && (
         <span
           style={{ color: meta.ink }}
           className="shrink-0 text-[1rem] font-bold leading-none tracking-[-0.02em] tabular-nums"

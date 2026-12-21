@@ -161,6 +161,22 @@ export const CATEGORIES: readonly CategoryMeta[] = [
     border: '#F3B9AD',
     plurals: { one: 'piekarnia', few: 'piekarnie', many: 'piekarni' },
   },
+  {
+    id: 'none',
+    index: -1,
+    label: 'Tylko zasięg',
+    shortLabel: 'Bez punktów',
+    slug: 'zasieg',
+    ink: '#1A4DC4',
+    inkRgb: [26, 77, 196],
+    color: '#1A59D4',
+    rgb: [26, 89, 212],
+    darkColor: '#60A5FA',
+    darkRgb: [96, 165, 250],
+    bg: '#EDF3FE',
+    border: '#B3CBFA',
+    plurals: { one: 'punkt', few: 'punkty', many: 'punktów' },
+  },
 ] as const;
 
 export const CATEGORY_MAP: Record<CategoryId, CategoryMeta> = Object.fromEntries(

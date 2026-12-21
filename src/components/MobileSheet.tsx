@@ -190,35 +190,45 @@ export function MobileSheet({
             </div>
 
             {viewMode === 'single' ? (
-              <p className="mt-0.5 flex items-baseline gap-1.5">
-                <span
-                  style={{ color: metaA.ink }}
-                  className="text-[1.5rem] font-bold leading-[1.1] tracking-[-0.025em] tabular-nums"
-                >
-                  {formatNumberPl(liveCounts[0])}
-                </span>
-                <span className="truncate text-[0.8125rem] font-medium text-[var(--color-text-secondary)]">
-                  {pluralA} · {mode === 'walk' ? 'pieszo' : 'rowerem'}
-                </span>
-              </p>
+              metaA.index < 0 ? (
+                <p className="mt-0.5 text-[0.8125rem] font-medium text-[var(--color-text-secondary)]">
+                  Zasięg 15&nbsp;min · {mode === 'walk' ? 'pieszo' : 'rowerem'}
+                </p>
+              ) : (
+                <p className="mt-0.5 flex items-baseline gap-1.5">
+                  <span
+                    style={{ color: metaA.ink }}
+                    className="text-[1.5rem] font-bold leading-[1.1] tracking-[-0.025em] tabular-nums"
+                  >
+                    {formatNumberPl(liveCounts[0])}
+                  </span>
+                  <span className="truncate text-[0.8125rem] font-medium text-[var(--color-text-secondary)]">
+                    {pluralA} · {mode === 'walk' ? 'pieszo' : 'rowerem'}
+                  </span>
+                </p>
+              )
             ) : (
               <p className="mt-0.5 flex items-baseline gap-3 text-[0.8125rem] font-medium text-[var(--color-text-secondary)]">
                 <span className="inline-flex items-baseline gap-1">
-                  <strong
-                    style={{ color: metaA.ink }}
-                    className="text-[1.25rem] font-bold leading-none tabular-nums"
-                  >
-                    {formatNumberPl(liveCounts[0])}
-                  </strong>
+                  {metaA.index >= 0 && (
+                    <strong
+                      style={{ color: metaA.ink }}
+                      className="text-[1.25rem] font-bold leading-none tabular-nums"
+                    >
+                      {formatNumberPl(liveCounts[0])}
+                    </strong>
+                  )}
                   <span className="truncate">{metaA.shortLabel}</span>
                 </span>
                 <span className="inline-flex items-baseline gap-1">
-                  <strong
-                    style={{ color: metaB.ink }}
-                    className="text-[1.25rem] font-bold leading-none tabular-nums"
-                  >
-                    {formatNumberPl(liveCounts[1])}
-                  </strong>
+                  {metaB.index >= 0 && (
+                    <strong
+                      style={{ color: metaB.ink }}
+                      className="text-[1.25rem] font-bold leading-none tabular-nums"
+                    >
+                      {formatNumberPl(liveCounts[1])}
+                    </strong>
+                  )}
                   <span className="truncate">{metaB.shortLabel}</span>
                 </span>
               </p>

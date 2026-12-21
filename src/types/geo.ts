@@ -8,7 +8,8 @@ export type CategoryId =
   | 'parks'
   | 'grocery'
   | 'pharmacy'
-  | 'playground';
+  | 'playground'
+  | 'none';
 
 export type AspectRatioId = '9:16' | '1:1' | '16:9';
 
