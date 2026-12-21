@@ -13,8 +13,16 @@ out/
 .venv/
 __pycache__/
 *.py[cod]
+*.so
+*.pyd
 scripts/.cache/
 *.osm.pbf
+.pytest_cache/
+.ruff_cache/
+
+# Rust / Cargo
+target/
+**/*.rs.bk
 
 # Tests & coverage
 coverage/

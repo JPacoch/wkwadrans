@@ -1,0 +1,22 @@
+[package]
+name = "wkwadrans-core"
+version = "0.1.0"
+edition = "2024"
+description = "Fast 15-minute city street-network routing, accessibility scoring, and OSM graph engine"
+license = "MIT"
+repository = "https://github.com/JPacoch/wkwadrans"
+
+[features]
+default = ["pbf"]
+pbf = ["dep:osmpbf"]
+
+[dependencies]
+flate2 = "1.1"
+osmpbf = { version = "0.3", optional = true }
+rayon = "1.12"
+rustc-hash = "2.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+
+[dev-dependencies]
