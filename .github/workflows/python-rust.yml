@@ -1,0 +1,63 @@
+name: Python & Rust SDK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'crates/**'
+      - 'packages/python/**'
+      - '.github/workflows/python-rust.yml'
+  pull_request:
+    paths:
+      - 'crates/**'
+      - 'packages/python/**'
+      - '.github/workflows/python-rust.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  rust-core:
+    name: Rust Core Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run cargo test
+        run: cargo test --manifest-path crates/wkwadrans-core/Cargo.toml --release
+
+  python-package:
+    name: Python Package (PyO3 + GeoPandas)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.12', '3.13']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install Python ${{ matrix.python-version }}
+        run: uv python install ${{ matrix.python-version }}
+
+      - name: Install Python dependencies
+        working-directory: packages/python
+        run: uv sync --python ${{ matrix.python-version }} --extra dev --no-install-project
+
+      - name: Build PyO3 extension with maturin
+        working-directory: packages/python
+        run: uv run --no-sync maturin develop --release
+
+      - name: Run pytest
+        working-directory: packages/python
+        run: uv run --no-sync pytest -v

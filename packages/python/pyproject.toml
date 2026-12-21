@@ -1,0 +1,53 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "wkwadrans"
+version = "0.1.0"
+description = "Fast 15-minute city street-network accessibility, isochrones, and POI scoring powered by Rust"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Jakub Pacocha" }]
+keywords = ["gis", "isochrone", "15-minute-city", "routing", "openstreetmap", "accessibility", "geopandas"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Rust",
+  "Topic :: Scientific/Engineering :: GIS",
+]
+dependencies = [
+  "geopandas>=1.0",
+  "httpx>=0.27",
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "pyproj>=3.6",
+  "shapely>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "maturin>=1.7,<2.0",
+  "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://wkwadrans.vercel.app"
+Repository = "https://github.com/JPacoch/wkwadrans"
+
+[tool.maturin]
+python-source = "python"
+module-name = "wkwadrans._wkwadrans"
+features = ["pyo3/extension-module"]
+strip = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,15 @@
+[package]
+name = "wkwadrans-py"
+version = "0.1.0"
+edition = "2024"
+description = "Python bindings (PyO3) for wkwadrans-core"
+license = "MIT"
+repository = "https://github.com/JPacoch/wkwadrans"
+
+[lib]
+name = "_wkwadrans"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.24", features = ["extension-module", "abi3-py310"] }
+wkwadrans-core = { path = "../../crates/wkwadrans-core" }

@@ -1,18 +1,27 @@
-name: CI
+name: Web App CI
 
 on:
   push:
     branches:
       - main
+    paths:
+      - 'apps/web/**'
+      - '.github/workflows/ci.yml'
   pull_request:
+    paths:
+      - 'apps/web/**'
+      - '.github/workflows/ci.yml'
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    name: Test & Build
+    name: Web Test & Build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

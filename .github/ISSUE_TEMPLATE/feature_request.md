@@ -1,15 +1,18 @@
 ---
-name: Pomysł na funkcję
-about: Zaproponuj ulepszenie, nową kategorię miejsc lub kolejne miasto
-title: '[Pomysł] '
+name: Feature request / Pomysł na funkcję
+about: Suggest an improvement, new city, or GIS capability
+title: '[feat] '
 labels: enhancement
 ---
 
-## Opisz swój pomysł
-Co chciałbyś/chciałabyś dodać lub zmienić w aplikacji „w kwadrans”?
+## Component / Komponent
+- [ ] Web App (`apps/web`)
+- [ ] Python Package (`packages/python`)
+- [ ] Rust Core (`crates/wkwadrans-core`)
+- [ ] QGIS Plugin / R Package (future)
 
-## Dlaczego to będzie przydatne?
-Opisz sytuację, w której ta zmiana ułatwiłaby korzystanie z mapy.
+## Description / Opis pomysłu
+What would you like to add or improve?
 
-## Dodatkowe uwagi (opcjonalnie)
-Linki, przykłady lub szkice.
+## Use case / Dlaczego to będzie przydatne?
+Describe the workflow or problem this solves.

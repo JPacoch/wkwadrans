@@ -1,11 +1,16 @@
-## Podsumowanie zmian
-Opisz krótko, co wprowadza ten Pull Request i dlaczego.
+## Summary
+Briefly describe what this Pull Request changes and why.
 
-## Powiązane zgłoszenie
+## Component
+- [ ] Web App (`apps/web`)
+- [ ] Rust Core (`crates/wkwadrans-core`)
+- [ ] Python Package (`packages/python`)
+- [ ] Docs / CI
+
+## Related Issue
 Closes #
 
-## Lista kontrolna
-- [ ] `bun run test` przechodzi bez błędów
-- [ ] `bun run build` przechodzi bez błędów
-- [ ] Teksty widoczne dla użytkownika są w naturalnym języku polskim
-- [ ] Zmiany zostały sprawdzone na widoku desktopowym i mobilnym
+## Checklist
+- [ ] Web changes: `cd apps/web && bun run test && bun run build` pass (Polish UI copy verified on desktop & mobile)
+- [ ] Rust changes: `cargo test --manifest-path crates/wkwadrans-core/Cargo.toml --release` passes
+- [ ] Python changes: `uv run --directory packages/python --no-sync pytest -v` passes

@@ -1,25 +1,28 @@
 ---
-name: Zgłoszenie błędu
-about: Zgłoś problem z działaniem mapy, wyszukiwarki lub eksportu
-title: '[Błąd] '
+name: Bug report / Zgłoszenie błędu
+about: Report a bug in the web app, Python package, or Rust core
+title: '[bug] '
 labels: bug
 ---
 
-## Co się stało?
-Krótki opis problemu.
+## Component / Komponent
+- [ ] Web App (`apps/web`)
+- [ ] Python Package (`packages/python`)
+- [ ] Rust Core (`crates/wkwadrans-core`)
+- [ ] Data / OpenStreetMap (`apps/web/public/data`)
 
-## Jak odtworzyć problem?
-1. Wejdź na stronę...
-2. Kliknij / wpisz...
-3. Zobacz błąd...
+## What happened? / Co się stało?
+Clear description of the issue.
 
-## Czego się spodziewałeś/aś?
-Krótki opis oczekiwanego zachowania.
+## Steps to reproduce / Jak odtworzyć?
+1. ...
+2. ...
+3. ...
 
-## Środowisko
-- Urządzenie: (np. telefon iOS / Android, komputer)
-- Przeglądarka: (np. Chrome, Safari, Firefox)
-- Wersja ze stopki: (np. `v1.0.0 · a1b2c3d`)
+## Expected behavior / Czego się spodziewałeś/aś?
+Clear description of expected behavior.
 
-## Zrzut ekranu (opcjonalnie)
-Jeśli możesz, dodaj zrzut ekranu lub nagranie.
+## Environment / Środowisko
+- OS / Device: (e.g. Linux, macOS, Windows, iOS, Android)
+- Browser / Python / Rust version:
+- App or package version: (e.g. `v0.2.0`, `py-v0.1.0`)
