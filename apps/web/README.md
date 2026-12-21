@@ -38,4 +38,4 @@ Generated assets are written to `apps/web/public/data/<city>/` (`graph-walk.bin.
 
 ## Deployment (Vercel)
 
-Deployed automatically via the root [`vercel.json`](../../vercel.json). Web releases are tagged as `vX.Y.Z` (e.g. `v0.2.0`), triggering [`.github/workflows/release.yml`](../../.github/workflows/release.yml) and updating the version badge in the footer.
+Deployed automatically via [`vercel.json`](vercel.json) with Vercel **Root Directory** set to `apps/web`. Web releases are tagged as `vX.Y.Z` (e.g. `v0.2.0`), triggering [`.github/workflows/release.yml`](../../.github/workflows/release.yml) and updating the version badge in the footer.

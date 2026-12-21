@@ -48,7 +48,7 @@ wkwadrans/
 │   └── python/             # Python GIS package (PyO3 + maturin + GeoPandas)
 ├── docs/
 │   └── format-wkwg.md      # Open WKWG v1 binary street-graph format specification
-└── vercel.json             # Production deployment config for apps/web
+└── .github/workflows/      # Isolated CI & release workflows (Web, Rust, Python/PyPI)
 ```
 
 ---

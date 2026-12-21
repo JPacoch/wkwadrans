@@ -6,12 +6,10 @@ on:
       - main
     paths:
       - 'apps/web/**'
-      - 'vercel.json'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
       - 'apps/web/**'
-      - 'vercel.json'
       - '.github/workflows/ci.yml'
 
 permissions:
