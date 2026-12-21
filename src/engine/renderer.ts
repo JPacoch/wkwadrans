@@ -77,7 +77,9 @@ export interface RenderLayout {
 
 interface CachedSnapshot {
   canvas: OffscreenLikeCanvas;
+  city: string;
   mode: TravelMode;
+  hasModeGraph: boolean;
   mapStyle: MapStyleId;
   dpr: number;
   centerX: number;
@@ -108,7 +110,13 @@ export class StaticLayerCache {
     const pw = Math.max(1, Math.round(rect.width));
     const ph = Math.max(1, Math.round(rect.height));
     const s = this.snap;
-    const sameKey = s !== null && s.mode === mode && s.mapStyle === theme.id;
+    const hasModeGraph = Boolean(data.renderGraphs[mode]);
+    const sameKey =
+      s !== null &&
+      s.city === data.basemap.city &&
+      s.mode === mode &&
+      s.hasModeGraph === hasModeGraph &&
+      s.mapStyle === theme.id;
 
     const exactMatch =
       sameKey &&
@@ -178,7 +186,9 @@ export class StaticLayerCache {
 
     this.snap = {
       canvas,
+      city: data.basemap.city,
       mode,
+      hasModeGraph,
       mapStyle: theme.id,
       dpr,
       centerX: vp.centerX,
@@ -474,17 +484,21 @@ function paintStaticBasemap(
     ctx.stroke(linePath);
   }
 
-  const rg = data.renderGraphs[mode];
-  const { nodesX, nodesY, bgFrom, bgTo, bgClass, bgCount } = rg;
+  const rg = data.renderGraphs[mode] ?? data.renderGraphs.walk ?? data.renderGraphs.bike;
+  if (!rg) return;
+  const { nodesX, nodesY, bgFrom, bgTo, bgClass, bgCount, bgClassOffsets } = rg;
 
   const showPaths = cssScale >= 0.12;
+  const showUrban = cssScale >= 0.032;
   const pathLayer = showPaths ? new Path2D() : null;
-  const urbanLayer = new Path2D();
+  const urbanLayer = showUrban ? new Path2D() : null;
   const majorLayer = new Path2D();
 
-  for (let i = 0; i < bgCount; i++) {
+  // bgFrom/bgTo are sorted by roadClass (0..3), so zoomed-out views skip footpaths in O(1)
+  const loopEnd = showPaths ? bgCount : showUrban ? bgClassOffsets[1] : bgClassOffsets[0];
+
+  for (let i = 0; i < loopEnd; i++) {
     const cls = bgClass[i]!;
-    if (cls >= 2 && !showPaths) continue;
     const u = bgFrom[i]!;
     const v = bgTo[i]!;
     const ux = nodesX[u]!;
@@ -501,7 +515,7 @@ function paintStaticBasemap(
     if (cls === 0) {
       majorLayer.moveTo(sx0, sy0);
       majorLayer.lineTo(sx1, sy1);
-    } else if (cls === 1) {
+    } else if (cls === 1 && urbanLayer) {
       urbanLayer.moveTo(sx0, sy0);
       urbanLayer.lineTo(sx1, sy1);
     } else if (pathLayer) {
@@ -519,18 +533,20 @@ function paintStaticBasemap(
     ctx.stroke(pathLayer);
   }
 
-  const urbanW = Math.max(0.55, Math.min(4.2, 0.55 + cssScale * 4.5)) * dpr;
-  if (cssScale >= 0.28 && !theme.isDark) {
-    ctx.lineWidth = urbanW + 1.1 * dpr;
-    ctx.strokeStyle = theme.panelBorder;
-    ctx.stroke(urbanLayer);
-    ctx.lineWidth = urbanW;
-    ctx.strokeStyle = theme.roadUrbanClose;
-    ctx.stroke(urbanLayer);
-  } else {
-    ctx.lineWidth = urbanW;
-    ctx.strokeStyle = cssScale >= 0.14 ? theme.roadUrbanClose : theme.roadUrbanFar;
-    ctx.stroke(urbanLayer);
+  if (urbanLayer) {
+    const urbanW = Math.max(0.55, Math.min(4.2, 0.55 + cssScale * 4.5)) * dpr;
+    if (cssScale >= 0.28 && !theme.isDark) {
+      ctx.lineWidth = urbanW + 1.1 * dpr;
+      ctx.strokeStyle = theme.panelBorder;
+      ctx.stroke(urbanLayer);
+      ctx.lineWidth = urbanW;
+      ctx.strokeStyle = theme.roadUrbanClose;
+      ctx.stroke(urbanLayer);
+    } else {
+      ctx.lineWidth = urbanW;
+      ctx.strokeStyle = cssScale >= 0.14 ? theme.roadUrbanClose : theme.roadUrbanFar;
+      ctx.stroke(urbanLayer);
+    }
   }
 
   const majorW = Math.max(1.2, Math.min(6.4, 1.0 + cssScale * 7.2)) * dpr;
@@ -818,10 +834,10 @@ function drawPanelOverlay(
     }
   }
 
-  if (route && simTime > 0 && route.edgeCount > 0) {
-    const rg = data.renderGraphs[mode];
-    const nodesX = rg.nodesX;
-    const nodesY = rg.nodesY;
+  const routeRg = route ? data.renderGraphs[route.mode] : undefined;
+  if (route && routeRg && simTime > 0 && route.edgeCount > 0) {
+    const nodesX = routeRg.nodesX;
+    const nodesY = routeRg.nodesY;
     const { edgeCount, edgeFrom, edgeTo, edgeTStart, edgeTEnd, edgeClass } = route;
 
     const settledMajor = new Path2D();

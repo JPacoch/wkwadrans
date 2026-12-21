@@ -6,7 +6,7 @@ import { foldPolish } from '../utils/format';
 import { searchLocalPlaces } from './geocoder';
 
 describe('Offline Bydgoszcz street & place autocomplete', () => {
-  const dataDir = resolve(process.cwd(), 'public/data');
+  const dataDir = resolve(process.cwd(), 'public/data/bydgoszcz');
   const rawStreets = JSON.parse(readFileSync(resolve(dataDir, 'streets.json'), 'utf-8')) as RawStreetTuple[];
   const rawBasemap = JSON.parse(readFileSync(resolve(dataDir, 'basemap.json'), 'utf-8')) as RawBasemapData;
   const streets: StreetRecord[] = rawStreets.map(([name, lon, lat, district]) => ({

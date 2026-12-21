@@ -1,4 +1,4 @@
-import { BYDGOSZCZ_PRESETS } from '../config/presets';
+import { BYDGOSZCZ_CITY } from '../config/city';
 import { haversineMeters } from '../engine/projection';
 import type { CityConfig, DistrictCentroid, GeocoderResult, StreetRecord } from '../types/geo';
 import { foldPolish } from '../utils/format';
@@ -48,13 +48,16 @@ function formatStreetPrefix(name: string): string {
   return `ul. ${name}`;
 }
 
-function formatPhotonLabel(props: PhotonProperties): { label: string; subtitle: string } {
+function formatPhotonLabel(
+  props: PhotonProperties,
+  fallbackCity: string,
+): { label: string; subtitle: string } {
   const streetLine = props.street
     ? props.housenumber
       ? `${formatStreetPrefix(props.street)} ${props.housenumber}`
       : formatStreetPrefix(props.street)
     : '';
-  const area = props.district ?? props.locality ?? props.city ?? 'Bydgoszcz';
+  const area = props.district ?? props.locality ?? props.city ?? fallbackCity;
 
   if (props.name && streetLine && foldPolish(props.name) !== foldPolish(props.street ?? '')) {
     return { label: props.name, subtitle: `${streetLine} · ${area}` };
@@ -65,7 +68,7 @@ function formatPhotonLabel(props: PhotonProperties): { label: string; subtitle: 
   if (props.name) {
     return { label: props.name, subtitle: area };
   }
-  return { label: area, subtitle: 'Bydgoszcz' };
+  return { label: area, subtitle: fallbackCity };
 }
 
 export function findNearestDistrict(
@@ -108,10 +111,13 @@ export function searchLocalPlaces(
   streets: readonly StreetRecord[],
   districts: readonly DistrictCentroid[],
   limit = 7,
+  city: CityConfig = BYDGOSZCZ_CITY,
 ): GeocoderResult[] {
+  const foldedCity = foldPolish(city.name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const citySuffixRe = new RegExp(`,?\\s*${foldedCity}$`, 'i');
   const cleaned = foldPolish(query)
     .replace(/^(ul\.|ulica|al\.|aleja|aleje|pl\.|plac)\s+/i, '')
-    .replace(/,?\s*bydgoszcz$/i, '')
+    .replace(citySuffixRe, '')
     .trim();
   const streetOnly = cleaned.replace(/\s+\d+[a-z]?(\/\d+)?$/i, '').trim();
   const q = streetOnly.length >= 2 ? streetOnly : cleaned;
@@ -120,7 +126,7 @@ export function searchLocalPlaces(
 
   const scored: Array<{ score: number; item: GeocoderResult; key: string }> = [];
 
-  for (const preset of BYDGOSZCZ_PRESETS) {
+  for (const preset of city.presets) {
     const s = scoreMatch(foldPolish(preset.name), q);
     if (s > 0) {
       scored.push({
@@ -128,7 +134,7 @@ export function searchLocalPlaces(
         key: `p:${foldPolish(preset.name)}`,
         item: {
           label: preset.name,
-          subtitle: 'Popularne miejsce · Bydgoszcz',
+          subtitle: `Popularne miejsce · ${city.name}`,
           lon: preset.lon,
           lat: preset.lat,
           source: 'local',
@@ -149,8 +155,8 @@ export function searchLocalPlaces(
           subtitle: st.district
             ? hasHouseNumber
               ? `${st.district} · środek ulicy`
-              : `${st.district} · Bydgoszcz`
-            : 'Bydgoszcz',
+              : `${st.district} · ${city.name}`
+            : city.name,
           lon: st.lon,
           lat: st.lat,
           source: 'local',
@@ -168,7 +174,7 @@ export function searchLocalPlaces(
         key: `d:${foldPolish(d.name)}`,
         item: {
           label: d.name,
-          subtitle: 'Osiedle · Bydgoszcz',
+          subtitle: `Dzielnica · ${city.name}`,
           lon: d.lon,
           lat: d.lat,
           source: 'local',
@@ -198,13 +204,15 @@ export async function searchAddress(
   signal?: AbortSignal,
 ): Promise<{ results: GeocoderResult[]; photonAvailable: boolean }> {
   const trimmed = query.trim();
-  const local = searchLocalPlaces(trimmed, streets, districts, 6);
+  const local = searchLocalPlaces(trimmed, streets, districts, 6, city);
   if (trimmed.length < 2) return { results: [], photonAvailable: true };
 
   const [west, south, east, north] = city.bbox;
-  const queryWithCity = foldPolish(trimmed).includes(foldPolish(city.name))
-    ? trimmed
-    : `${trimmed}, ${city.name}`;
+  // For multi-city metro areas like Trójmiasto, rely on bbox rather than appending "Trójmiasto" to the query
+  const queryWithCity =
+    city.id === 'trojmiasto' || foldPolish(trimmed).includes(foldPolish(city.name))
+      ? trimmed
+      : `${trimmed}, ${city.name}`;
 
   const params = new URLSearchParams({
     q: queryWithCity,
@@ -232,7 +240,7 @@ export async function searchAddress(
       if (!coords || coords.length < 2) continue;
       const [lon, lat] = coords;
       if (lon < west || lon > east || lat < south || lat > north) continue;
-      const formatted = formatPhotonLabel(feat.properties ?? {});
+      const formatted = formatPhotonLabel(feat.properties ?? {}, city.name);
       const key = foldPolish(formatted.label);
       if (seen.has(key)) continue;
       seen.add(key);
