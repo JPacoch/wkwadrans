@@ -117,13 +117,34 @@ interface ResolvedVideoCodec {
   encoderConfig: VideoEncoderConfig;
 }
 
-async function resolveSupportedMp4Codec(
+const SAFE_COLOR_PRIMARIES = new Set(['bt709', 'bt470bg', 'smpte170m']);
+const SAFE_COLOR_TRANSFERS = new Set(['bt709', 'smpte170m', 'iec61966-2-1']);
+const SAFE_COLOR_MATRICES = new Set(['rgb', 'bt709', 'bt470bg', 'smpte170m']);
+
+const DEFAULT_COLOR_SPACE: VideoColorSpaceInit = {
+  primaries: 'bt709',
+  transfer: 'bt709',
+  matrix: 'bt709',
+  fullRange: false,
+};
+
+function sanitizeColorSpace(cs?: VideoColorSpaceInit | null): VideoColorSpaceInit {
+  if (!cs) return DEFAULT_COLOR_SPACE;
+  return {
+    primaries: cs.primaries && SAFE_COLOR_PRIMARIES.has(cs.primaries) ? cs.primaries : 'bt709',
+    transfer: cs.transfer && SAFE_COLOR_TRANSFERS.has(cs.transfer) ? cs.transfer : 'bt709',
+    matrix: cs.matrix && SAFE_COLOR_MATRICES.has(cs.matrix) ? cs.matrix : 'bt709',
+    fullRange: Boolean(cs.fullRange),
+  };
+}
+
+async function resolveSupportedMp4Codecs(
   width: number,
   height: number,
   fps: number,
-): Promise<ResolvedVideoCodec | null> {
+): Promise<ResolvedVideoCodec[]> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
-    return null;
+    return [];
   }
 
   const pixels = width * height;
@@ -140,9 +161,12 @@ async function resolveSupportedMp4Codec(
     { muxerCodec: 'vp9', codec: 'vp09.00.41.08' },
   ];
 
+  const resolved: ResolvedVideoCodec[] = [];
+  const seenFamily = new Set<'avc' | 'vp9'>();
   const accelModes: HardwareAcceleration[] = ['no-preference', 'prefer-software'];
-  for (const hardwareAcceleration of accelModes) {
-    for (const cand of candidates) {
+  for (const cand of candidates) {
+    if (seenFamily.has(cand.muxerCodec)) continue;
+    for (const hardwareAcceleration of accelModes) {
       const config: VideoEncoderConfig = {
         codec: cand.codec,
         width,
@@ -151,18 +175,27 @@ async function resolveSupportedMp4Codec(
         framerate: fps,
         latencyMode: 'quality',
         hardwareAcceleration,
+        ...(cand.muxerCodec === 'avc' ? { avc: { format: 'avc' as const } } : {}),
       };
       try {
         const support = await VideoEncoder.isConfigSupported(config);
         if (support.supported) {
-          return { muxerCodec: cand.muxerCodec, encoderConfig: support.config ?? config };
+          resolved.push({
+            muxerCodec: cand.muxerCodec,
+            encoderConfig: {
+              ...(support.config ?? config),
+              ...(cand.muxerCodec === 'avc' ? { avc: { format: 'avc' as const } } : {}),
+            },
+          });
+          seenFamily.add(cand.muxerCodec);
+          break;
         }
       } catch {
         // Try next codec
       }
     }
   }
-  return null;
+  return resolved;
 }
 
 async function exportMp4WebCodecs(
@@ -193,9 +226,53 @@ async function exportMp4WebCodecs(
   });
 
   let encoderError: Error | null = null;
+  let chunkCount = 0;
+  let hasDecoderConfig = false;
+  let hasAvcDescription = false;
+
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
-      muxer.addVideoChunk(chunk, meta);
+      try {
+        let nextMeta: EncodedVideoChunkMetadata | undefined = meta;
+        if (meta?.decoderConfig) {
+          const dc = meta.decoderConfig;
+          if (dc.description && dc.description.byteLength > 0) {
+            hasAvcDescription = true;
+          }
+          nextMeta = {
+            ...meta,
+            decoderConfig: {
+              ...dc,
+              codec: dc.codec || resolved.encoderConfig.codec,
+              codedWidth: dc.codedWidth ?? width,
+              codedHeight: dc.codedHeight ?? height,
+              colorSpace: sanitizeColorSpace(dc.colorSpace),
+            },
+          };
+          hasDecoderConfig = true;
+        } else if (!hasDecoderConfig && resolved.muxerCodec === 'vp9') {
+          // Firefox WebCodecs VP9 often omits meta.decoderConfig; mp4-muxer requires codec + colorSpace for vpcC/colr
+          nextMeta = {
+            ...(meta ?? {}),
+            decoderConfig: {
+              codec: resolved.encoderConfig.codec,
+              codedWidth: width,
+              codedHeight: height,
+              colorSpace: DEFAULT_COLOR_SPACE,
+            },
+          };
+          hasDecoderConfig = true;
+        } else if (!hasDecoderConfig && resolved.muxerCodec === 'avc') {
+          throw new Error('Koder H.264 nie zwrócił metadanych decoderConfig.');
+        }
+        muxer.addVideoChunk(chunk, nextMeta);
+        chunkCount++;
+        if (resolved.muxerCodec === 'avc' && !hasAvcDescription) {
+          throw new Error('Koder H.264 nie zwrócił rekordu avcC.');
+        }
+      } catch (err) {
+        encoderError = err instanceof Error ? err : new Error(String(err));
+      }
     },
     error: (err) => {
       encoderError = err instanceof Error ? err : new Error(String(err));
@@ -257,6 +334,9 @@ async function exportMp4WebCodecs(
 
     await encoder.flush();
     if (encoderError) throw encoderError;
+    if (chunkCount === 0 || !hasDecoderConfig || (resolved.muxerCodec === 'avc' && !hasAvcDescription)) {
+      throw new Error('Koder wideo nie wygenerował poprawnej konfiguracji strumienia MP4.');
+    }
     muxer.finalize();
 
     const blob = new Blob([target.buffer], { type: 'video/mp4' });
@@ -569,11 +649,18 @@ export async function exportAnimation(options: ExportOptions): Promise<ExportRes
     return exportGif(options);
   }
 
-  const resolved = await resolveSupportedMp4Codec(spec.mp4Width, spec.mp4Height, MP4_FPS);
+  const candidates = await resolveSupportedMp4Codecs(spec.mp4Width, spec.mp4Height, MP4_FPS);
   throwIfAborted(signal);
 
-  if (resolved) {
-    return exportMp4WebCodecs(options, resolved, spec.mp4Width, spec.mp4Height);
+  for (const resolved of candidates) {
+    try {
+      return await exportMp4WebCodecs(options, resolved, spec.mp4Width, spec.mp4Height);
+    } catch (err) {
+      if (err instanceof ExportAbortError || signal.aborted) {
+        throw err;
+      }
+      // Try next WebCodecs codec or fall back to MediaRecorder/WebM
+    }
   }
   return exportWebmFallback(options, spec.mp4Width, spec.mp4Height);
 }

@@ -227,4 +227,26 @@ describe('Export encoders sanity (gifenc & mp4-muxer)', () => {
     expect(boxType).toBe('ftyp');
     expect(view.byteLength).toBeGreaterThan(128);
   });
+
+  it('finalizes a VP9-in-MP4 Muxer cleanly with synthesized colorSpace decoderConfig (Firefox WebCodecs fix)', () => {
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({
+      target,
+      video: { codec: 'vp9', width: 1080, height: 1080, frameRate: 30 },
+      fastStart: 'in-memory',
+    });
+    muxer.addVideoChunkRaw(new Uint8Array([0x82, 0x49, 0x83, 0x42, 0x00]), 'key', 0, 33_333, {
+      decoderConfig: {
+        codec: 'vp09.00.41.08',
+        codedWidth: 1080,
+        codedHeight: 1080,
+        colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false },
+      },
+    });
+    muxer.finalize();
+    const view = new Uint8Array(target.buffer);
+    const boxType = String.fromCharCode(view[4]!, view[5]!, view[6]!, view[7]!);
+    expect(boxType).toBe('ftyp');
+    expect(view.byteLength).toBeGreaterThan(128);
+  });
 });
