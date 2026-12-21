@@ -1,5 +1,6 @@
 import type {
   CityConfig,
+  CityId,
   LoadedCityData,
   ParkCenterMarker,
   ProjectedBasemap,
@@ -9,6 +10,7 @@ import type {
   RawBasemapData,
   RawPoisData,
   RawStreetTuple,
+  RenderGraph,
   RouteError,
   RouteResult,
   StreetRecord,
@@ -19,6 +21,7 @@ import { createProjectionForCity, type CityProjection } from './projection';
 import type { RoutingWorkerRequest, RoutingWorkerResponse } from './routing.worker';
 
 export interface RoutingClient {
+  ensureMode(mode: TravelMode): Promise<RenderGraph>;
   compute(
     startLon: number,
     startLat: number,
@@ -35,45 +38,30 @@ export interface CityBundle {
   router: RoutingClient;
 }
 
-const MAJOR_DISTRICTS = new Set([
-  'Stare Miasto',
-  'Śródmieście',
-  'Szwederowo',
-  'Bartodzieje',
-  'Błonie',
-  'Okole',
-  'Bielawy',
-  'Leśne',
-  'Myślęcinek',
-  'Wyżyny',
-  'Kapuściska',
-  'Wzgórze Wolności',
-  'Osowa Góra',
-  'Miedzyń',
-  'Czyżkówko',
-  'Fordon',
-  'Stary Fordon',
-  'Nowy Fordon',
-  'Brdyujście',
-  'Łęgnowo',
-  'Glinki',
-  'Jachcice',
-  'Górzyskowo',
-  'Piaski',
-  'Smukała',
-]);
+const DATA_HASHES: Partial<Record<CityId, string>> =
+  typeof __APP_DATA_HASHES__ !== 'undefined' ? __APP_DATA_HASHES__ : {};
 
-const bundleCache = new Map<string, Promise<CityBundle>>();
+const EXTERNAL_DATA_ORIGIN = (
+  (import.meta.env.VITE_DATA_BASE_URL as string | undefined) ?? ''
+).replace(/\/+$/, '');
 
-const DATA_HASH = typeof __APP_DATA_HASH__ !== 'undefined' ? __APP_DATA_HASH__ : '';
+// Keep at most 2 city bundles hot in memory so switching between big cities never OOMs mobile Safari
+const MAX_CACHED_CITIES = 2;
+const bundleCache = new Map<CityId, Promise<CityBundle>>();
 
 function resolveDataUrl(city: CityConfig, filename: string): string {
-  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-  const dir = city.dataBaseUrl.startsWith('/') ? city.dataBaseUrl : `/${city.dataBaseUrl}`;
-  const path = `${base}${dir.replace(/\/$/, '')}/${filename}`;
-  const url = new URL(path, window.location.origin);
-  if (DATA_HASH) {
-    url.searchParams.set('v', DATA_HASH);
+  const hash = DATA_HASHES[city.id] ?? '';
+  let url: URL;
+  if (EXTERNAL_DATA_ORIGIN) {
+    url = new URL(`${EXTERNAL_DATA_ORIGIN}/${city.slug}/${filename}`);
+  } else {
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    const dir = city.dataBaseUrl.startsWith('/') ? city.dataBaseUrl : `/${city.dataBaseUrl}`;
+    const path = `${base}${dir.replace(/\/$/, '')}/${filename}`;
+    url = new URL(path, window.location.origin);
+  }
+  if (hash) {
+    url.searchParams.set('v', hash);
   }
   return url.toString();
 }
@@ -87,13 +75,18 @@ function projectFlatRing(ring: number[], proj: CityProjection): Float32Array {
   return out;
 }
 
-function projectBasemap(raw: RawBasemapData, proj: CityProjection): ProjectedBasemap {
+function projectBasemap(
+  raw: RawBasemapData,
+  proj: CityProjection,
+  majorDistrictNames: readonly string[],
+): ProjectedBasemap {
+  const majorSet = new Set(majorDistrictNames);
   const [west, south, east, north] = raw.bbox;
   const districts: ProjectedDistrict[] = raw.districts.map((d) => ({
     ...d,
     x: proj.lonToX(d.lon),
     y: proj.latToY(d.lat),
-    major: MAJOR_DISTRICTS.has(d.name),
+    major: majorSet.has(d.name),
   }));
   // Place major districts first so label collision favors them cleanly
   districts.sort((a, b) => Number(b.major) - Number(a.major) || a.name.localeCompare(b.name, 'pl'));
@@ -240,9 +233,44 @@ export class RoutingRequestError extends Error {
   }
 }
 
-export function loadCityBundle(city: CityConfig): Promise<CityBundle> {
+function evictOldestIfNeeded(keepCityId: CityId): void {
+  while (bundleCache.size >= MAX_CACHED_CITIES) {
+    let oldestKey: CityId | null = null;
+    for (const k of bundleCache.keys()) {
+      if (k !== keepCityId) {
+        oldestKey = k;
+        break;
+      }
+    }
+    if (!oldestKey) break;
+    const victim = bundleCache.get(oldestKey);
+    bundleCache.delete(oldestKey);
+    if (victim) {
+      void victim
+        .then((b) => b.router.dispose())
+        .catch(() => {
+          // Ignore failed bundles during eviction
+        });
+    }
+  }
+}
+
+export function loadCityBundle(
+  city: CityConfig,
+  initialMode: TravelMode = 'walk',
+): Promise<CityBundle> {
   const existing = bundleCache.get(city.id);
-  if (existing) return existing;
+  if (existing) {
+    // Refresh LRU order
+    bundleCache.delete(city.id);
+    bundleCache.set(city.id, existing);
+    return existing.then(async (bundle) => {
+      await bundle.router.ensureMode(initialMode);
+      return bundle;
+    });
+  }
+
+  evictOldestIfNeeded(city.id);
 
   const promise = (async (): Promise<CityBundle> => {
     const projection = createProjectionForCity(city);
@@ -250,81 +278,101 @@ export function loadCityBundle(city: CityConfig): Promise<CityBundle> {
       type: 'module',
     });
 
-    const walkGraphUrl = resolveDataUrl(city, 'graph-walk.json');
-    const bikeGraphUrl = resolveDataUrl(city, 'graph-bike.json');
+    const graphUrlFor = (m: TravelMode) => resolveDataUrl(city, `graph-${m}.bin.gz`);
     const poisUrl = resolveDataUrl(city, 'pois.json');
     const basemapUrl = resolveDataUrl(city, 'basemap.json');
     const streetsUrl = resolveDataUrl(city, 'streets.json');
 
     let nextReqId = 1;
-    const pending = new Map<
+    const pendingRoutes = new Map<
       number,
       { resolve: (r: RouteResult) => void; reject: (e: Error) => void }
     >();
+    const pendingModes = new Map<
+      number,
+      { resolve: (rg: RenderGraph) => void; reject: (e: Error) => void }
+    >();
+    const modePromises: Partial<Record<TravelMode, Promise<RenderGraph>>> = {};
 
-    const workerReady = new Promise<{
-      walkRender: LoadedCityData['renderGraphs']['walk'];
-      bikeRender: LoadedCityData['renderGraphs']['bike'];
-    }>((resolve, reject) => {
-      let settled = false;
-      worker.onerror = (ev) => {
-        const err = new Error(ev.message || 'Błąd silnika trasowania. Odśwież stronę i spróbuj ponownie.');
-        if (!settled) {
-          settled = true;
-          reject(err);
-        }
-        for (const entry of pending.values()) {
-          entry.reject(err);
-        }
-        pending.clear();
-      };
-
-      worker.onmessage = (ev: MessageEvent<RoutingWorkerResponse>) => {
-        const msg = ev.data;
-        if (msg.type === 'ready') {
-          settled = true;
-          resolve({ walkRender: msg.walkRender, bikeRender: msg.bikeRender });
-          return;
-        }
-        if (msg.type === 'result') {
-          const entry = pending.get(msg.requestId);
-          if (entry) {
-            pending.delete(msg.requestId);
-            entry.resolve(msg.result);
-          }
-          return;
-        }
-        if (msg.type === 'error') {
-          const err = new RoutingRequestError(msg.error);
-          if (!settled && msg.requestId === undefined) {
+    const workerReady = new Promise<{ mode: TravelMode; renderGraph: RenderGraph }>(
+      (resolve, reject) => {
+        let settled = false;
+        worker.onerror = (ev) => {
+          const err = new Error(
+            ev.message || 'Błąd silnika trasowania. Odśwież stronę i spróbuj ponownie.',
+          );
+          if (!settled) {
             settled = true;
             reject(err);
+          }
+          for (const entry of pendingRoutes.values()) entry.reject(err);
+          pendingRoutes.clear();
+          for (const entry of pendingModes.values()) entry.reject(err);
+          pendingModes.clear();
+        };
+
+        worker.onmessage = (ev: MessageEvent<RoutingWorkerResponse>) => {
+          const msg = ev.data;
+          if (msg.type === 'ready') {
+            settled = true;
+            resolve({ mode: msg.mode, renderGraph: msg.renderGraph });
             return;
           }
-          if (msg.requestId !== undefined) {
-            const entry = pending.get(msg.requestId);
+          if (msg.type === 'modeReady') {
+            const entry = pendingModes.get(msg.requestId);
             if (entry) {
-              pending.delete(msg.requestId);
-              entry.reject(err);
+              pendingModes.delete(msg.requestId);
+              entry.resolve(msg.renderGraph);
+            }
+            return;
+          }
+          if (msg.type === 'result') {
+            const entry = pendingRoutes.get(msg.requestId);
+            if (entry) {
+              pendingRoutes.delete(msg.requestId);
+              entry.resolve(msg.result);
+            }
+            return;
+          }
+          if (msg.type === 'error') {
+            const err = new RoutingRequestError(msg.error);
+            if (!settled && msg.requestId === undefined) {
+              settled = true;
+              reject(err);
+              return;
+            }
+            if (msg.requestId !== undefined) {
+              const rEntry = pendingRoutes.get(msg.requestId);
+              if (rEntry) {
+                pendingRoutes.delete(msg.requestId);
+                rEntry.reject(err);
+                return;
+              }
+              const mEntry = pendingModes.get(msg.requestId);
+              if (mEntry) {
+                pendingModes.delete(msg.requestId);
+                mEntry.reject(err);
+              }
             }
           }
-        }
-      };
+        };
 
-      const initMsg: RoutingWorkerRequest = {
-        type: 'init',
-        centerLon: city.centerLon,
-        centerLat: city.centerLat,
-        maxSnapMeters: city.maxSnapDistanceMeters,
-        walkGraphUrl,
-        bikeGraphUrl,
-        poisUrl,
-      };
-      worker.postMessage(initMsg);
-    });
+        const initMsg: RoutingWorkerRequest = {
+          type: 'init',
+          centerLon: city.centerLon,
+          centerLat: city.centerLat,
+          cityLocative: city.locative,
+          maxSnapMeters: city.maxSnapDistanceMeters,
+          initialMode,
+          graphUrl: graphUrlFor(initialMode),
+          poisUrl,
+        };
+        worker.postMessage(initMsg);
+      },
+    );
 
     try {
-      const [rawBasemap, rawPois, rawStreets, readyGraphs] = await Promise.all([
+      const [rawBasemap, rawPois, rawStreets, initialReady] = await Promise.all([
         fetchJson<RawBasemapData>(basemapUrl),
         fetchJson<RawPoisData>(poisUrl),
         fetchJson<RawStreetTuple[]>(streetsUrl).catch((): RawStreetTuple[] => []),
@@ -332,20 +380,52 @@ export function loadCityBundle(city: CityConfig): Promise<CityBundle> {
       ]);
 
       const data: LoadedCityData = {
-        basemap: projectBasemap(rawBasemap, projection),
+        basemap: projectBasemap(rawBasemap, projection, city.majorDistricts),
         pois: projectPois(rawPois, projection),
         streets: parseStreets(rawStreets),
         renderGraphs: {
-          walk: readyGraphs.walkRender,
-          bike: readyGraphs.bikeRender,
+          [initialReady.mode]: initialReady.renderGraph,
         },
+      };
+      modePromises[initialReady.mode] = Promise.resolve(initialReady.renderGraph);
+
+      const ensureMode = (mode: TravelMode): Promise<RenderGraph> => {
+        const existingGraph = data.renderGraphs[mode];
+        if (existingGraph) return Promise.resolve(existingGraph);
+        const inflight = modePromises[mode];
+        if (inflight) return inflight;
+
+        const requestId = nextReqId++;
+        const loadPromise = new Promise<RenderGraph>((resolve, reject) => {
+          pendingModes.set(requestId, { resolve, reject });
+          const req: RoutingWorkerRequest = {
+            type: 'loadMode',
+            requestId,
+            mode,
+            graphUrl: graphUrlFor(mode),
+          };
+          worker.postMessage(req);
+        })
+          .then((rg) => {
+            data.renderGraphs[mode] = rg;
+            return rg;
+          })
+          .catch((err) => {
+            delete modePromises[mode];
+            throw err;
+          });
+
+        modePromises[mode] = loadPromise;
+        return loadPromise;
       };
 
       const router: RoutingClient = {
-        compute(startLon, startLat, mode, maxSeconds = city.maxSeconds) {
+        ensureMode,
+        async compute(startLon, startLat, mode, maxSeconds = city.maxSeconds) {
+          await ensureMode(mode);
           const requestId = nextReqId++;
           return new Promise<RouteResult>((resolve, reject) => {
-            pending.set(requestId, { resolve, reject });
+            pendingRoutes.set(requestId, { resolve, reject });
             const req: RoutingWorkerRequest = {
               type: 'route',
               requestId,
@@ -360,7 +440,8 @@ export function loadCityBundle(city: CityConfig): Promise<CityBundle> {
         dispose() {
           bundleCache.delete(city.id);
           worker.terminate();
-          pending.clear();
+          pendingRoutes.clear();
+          pendingModes.clear();
         },
       };
 

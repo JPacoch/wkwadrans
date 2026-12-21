@@ -294,32 +294,103 @@ export function buildCsrGraph(raw: RawGraphData, proj: CityProjection): CsrGraph
   };
 }
 
+export function parseBinaryCsrGraph(buffer: ArrayBuffer, proj: CityProjection): CsrGraph {
+  if (buffer.byteLength < 24) {
+    throw new Error('Nieprawidłowy plik grafu binarnego (zbyt krótki nagłówek).');
+  }
+  const view = new DataView(buffer);
+  const magic =
+    String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
+  if (magic !== 'WKWG') {
+    throw new Error(`Nieobsługiwany format grafu binarnego (${magic}).`);
+  }
+  const version = view.getUint32(4, true);
+  if (version !== 1) {
+    throw new Error(`Nieobsługiwana wersja grafu binarnego (${version}).`);
+  }
+  const nodeCount = view.getUint32(8, true);
+  const edgeCount = view.getUint32(12, true);
+  const flags = view.getUint32(16, true);
+  const mode: TravelMode = (flags & 1) === 1 ? 'bike' : 'walk';
+
+  const pad4 = (n: number) => (n + 3) & ~3;
+  let off = 24;
+  const lonE5 = new Int32Array(buffer, off, nodeCount);
+  off += nodeCount * 4;
+  const latE5 = new Int32Array(buffer, off, nodeCount);
+  off += nodeCount * 4;
+  const offsets = new Int32Array(buffer, off, nodeCount + 1);
+  off += (nodeCount + 1) * 4;
+  const targets = new Int32Array(buffer, off, edgeCount);
+  off += edgeCount * 4;
+  const timeDeci = new Uint16Array(buffer, off, edgeCount);
+  off += pad4(edgeCount * 2);
+  const classes = new Uint8Array(buffer, off, edgeCount);
+  off += pad4(edgeCount);
+  const hasReverse = new Uint8Array(buffer, off, edgeCount);
+
+  const nodesX = new Float32Array(nodeCount);
+  const nodesY = new Float32Array(nodeCount);
+  for (let i = 0; i < nodeCount; i++) {
+    nodesX[i] = proj.lonToX(lonE5[i]! * 1e-5);
+    nodesY[i] = proj.latToY(latE5[i]! * 1e-5);
+  }
+
+  const weights = new Float32Array(edgeCount);
+  for (let i = 0; i < edgeCount; i++) {
+    weights[i] = timeDeci[i]! * 0.1;
+  }
+
+  return {
+    mode,
+    nodeCount,
+    edgeCount,
+    nodesX,
+    nodesY,
+    offsets: offsets.slice(),
+    targets: targets.slice(),
+    weights,
+    classes: classes.slice(),
+    hasReverse: hasReverse.slice(),
+  };
+}
+
 export function extractRenderGraph(graph: CsrGraph): RenderGraph {
   const { nodeCount, offsets, targets, classes, hasReverse } = graph;
-  let bgCount = 0;
+  const classCounts = [0, 0, 0, 0];
   for (let u = 0; u < nodeCount; u++) {
     const start = offsets[u]!;
     const end = offsets[u + 1]!;
     for (let ei = start; ei < end; ei++) {
       if (hasReverse[ei] === 0 || u < targets[ei]!) {
-        bgCount++;
+        const c = Math.min(3, classes[ei]!);
+        classCounts[c]! += 1;
       }
     }
   }
+
+  const end0 = classCounts[0]!;
+  const end1 = end0 + classCounts[1]!;
+  const end2 = end1 + classCounts[2]!;
+  const bgCount = end2 + classCounts[3]!;
+
   const bgFrom = new Int32Array(bgCount);
   const bgTo = new Int32Array(bgCount);
   const bgClass = new Uint8Array(bgCount);
-  let pos = 0;
+  const cursors = [0, end0, end1, end2];
+
   for (let u = 0; u < nodeCount; u++) {
     const start = offsets[u]!;
     const end = offsets[u + 1]!;
     for (let ei = start; ei < end; ei++) {
       const v = targets[ei]!;
       if (hasReverse[ei] === 0 || u < v) {
+        const c = Math.min(3, classes[ei]!);
+        const pos = cursors[c]!;
         bgFrom[pos] = u;
         bgTo[pos] = v;
-        bgClass[pos] = classes[ei]!;
-        pos++;
+        bgClass[pos] = c;
+        cursors[c] = pos + 1;
       }
     }
   }
@@ -332,6 +403,7 @@ export function extractRenderGraph(graph: CsrGraph): RenderGraph {
     bgFrom,
     bgTo,
     bgClass,
+    bgClassOffsets: [end0, end1, end2, bgCount],
   };
 }
 
@@ -389,6 +461,7 @@ interface ModeWorkspace {
 export class RoutingEngine {
   private readonly proj: CityProjection;
   private readonly maxSnapMeters: number;
+  private readonly cityLocative: string;
   private readonly workspaces: Partial<Record<TravelMode, ModeWorkspace>> = {};
   private pois: CompactPoiIndex | null = null;
   private entityBestTime = new Float32Array(0);
@@ -406,9 +479,10 @@ export class RoutingEngine {
   private scratchT1 = new Float32Array(16384);
   private scratchCls = new Uint8Array(16384);
 
-  constructor(proj: CityProjection, maxSnapMeters = 250) {
+  constructor(proj: CityProjection, maxSnapMeters = 250, cityLocative = 'w Bydgoszczy') {
     this.proj = proj;
     this.maxSnapMeters = maxSnapMeters;
+    this.cityLocative = cityLocative;
   }
 
   setGraph(graph: CsrGraph): void {
@@ -482,7 +556,7 @@ export class RoutingEngine {
       return {
         ok: false,
         code: 'TOO_FAR',
-        message: 'Wybierz punkt bliżej sieci ulic w Bydgoszczy',
+        message: `Wybierz punkt bliżej sieci ulic ${this.cityLocative}`,
       };
     }
 

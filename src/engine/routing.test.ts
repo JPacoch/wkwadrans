@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { BYDGOSZCZ_CITY } from '../config/city';
+import { BYDGOSZCZ_CITY, CITIES_LIST } from '../config/city';
 import { BYDGOSZCZ_PRESETS } from '../config/presets';
 import type { RawGraphData, RawPoisData } from '../types/geo';
 import {
@@ -16,9 +17,16 @@ import {
   buildCsrGraph,
   extractRenderGraph,
   MinHeap,
+  parseBinaryCsrGraph,
   RoutingEngine,
   SpatialGridIndex,
 } from './routingCore';
+
+function readArrayBuffer(filePath: string): ArrayBuffer {
+  const raw = readFileSync(filePath);
+  const buf = filePath.endsWith('.gz') ? gunzipSync(raw) : raw;
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+}
 
 const proj = createCityProjection(BYDGOSZCZ_CITY.centerLon, BYDGOSZCZ_CITY.centerLat);
 
@@ -222,24 +230,30 @@ describe('RoutingEngine (synthetic)', () => {
   });
 });
 
-describe('RoutingEngine (real Bydgoszcz OSM dataset)', () => {
-  const dataDir = resolve(process.cwd(), 'public/data');
-  const walkRaw = JSON.parse(readFileSync(resolve(dataDir, 'graph-walk.json'), 'utf-8')) as RawGraphData;
-  const bikeRaw = JSON.parse(readFileSync(resolve(dataDir, 'graph-bike.json'), 'utf-8')) as RawGraphData;
+describe('RoutingEngine (real Bydgoszcz binary OSM dataset)', () => {
+  const dataDir = resolve(process.cwd(), 'public/data/bydgoszcz');
+  const walkCsr = parseBinaryCsrGraph(readArrayBuffer(resolve(dataDir, 'graph-walk.bin.gz')), proj);
+  const bikeCsr = parseBinaryCsrGraph(readArrayBuffer(resolve(dataDir, 'graph-bike.bin.gz')), proj);
   const poisRaw = JSON.parse(readFileSync(resolve(dataDir, 'pois.json'), 'utf-8')) as RawPoisData;
 
-  const walkCsr = buildCsrGraph(walkRaw, proj);
-  const bikeCsr = buildCsrGraph(bikeRaw, proj);
-  const engine = new RoutingEngine(proj, 250);
+  const engine = new RoutingEngine(proj, 250, BYDGOSZCZ_CITY.locative);
   engine.setGraph(walkCsr);
   engine.setGraph(bikeCsr);
   engine.setPois(buildCompactPoiIndex(poisRaw));
 
-  it('deduplicates background render edges cleanly', () => {
+  it('deduplicates and roadClass-buckets background render edges cleanly', () => {
     const rg = extractRenderGraph(walkCsr);
     expect(rg.nodeCount).toBe(walkCsr.nodeCount);
     expect(rg.bgCount).toBeGreaterThan(100_000);
     expect(rg.bgCount).toBeLessThan(walkCsr.edgeCount * 0.6);
+    const [e0, e1, e2, e3] = rg.bgClassOffsets;
+    expect(e0).toBeGreaterThan(0);
+    expect(e1).toBeGreaterThan(e0);
+    expect(e2).toBeGreaterThan(e1);
+    expect(e3).toBe(rg.bgCount);
+    expect(rg.bgClass[0]).toBe(0);
+    expect(rg.bgClass[e0 - 1]).toBe(0);
+    expect(rg.bgClass[e0]).toBe(1);
   });
 
   it('routes all 6 Bydgoszcz presets on walk & bike with unique entityIds and < 40 ms median', () => {
@@ -318,5 +332,50 @@ describe('RoutingEngine (real Bydgoszcz OSM dataset)', () => {
     if (!res.ok) {
       expect(res.message).toBe('Wybierz punkt bliżej sieci ulic w Bydgoszczy');
     }
+  });
+});
+
+describe('Multi-city Polish binary datasets', () => {
+  it('loads and routes all built Polish cities and their quick-start presets under 40 ms', () => {
+    let checkedCities = 0;
+    for (const city of CITIES_LIST) {
+      const dir = resolve(process.cwd(), 'public/data', city.slug);
+      const walkPath = resolve(dir, 'graph-walk.bin.gz');
+      const bikePath = resolve(dir, 'graph-bike.bin.gz');
+      const poisPath = resolve(dir, 'pois.json');
+      if (!existsSync(walkPath) || !existsSync(bikePath) || !existsSync(poisPath)) continue;
+
+      const cProj = createCityProjection(city.centerLon, city.centerLat);
+      const walkCsr = parseBinaryCsrGraph(readArrayBuffer(walkPath), cProj);
+      const bikeCsr = parseBinaryCsrGraph(readArrayBuffer(bikePath), cProj);
+      const poisRaw = JSON.parse(readFileSync(poisPath, 'utf-8')) as RawPoisData;
+
+      const cEngine = new RoutingEngine(cProj, 250, city.locative);
+      cEngine.setGraph(walkCsr);
+      cEngine.setGraph(bikeCsr);
+      cEngine.setPois(buildCompactPoiIndex(poisRaw));
+
+      // Warm up & test every preset on walk + bike
+      const cityTimings: number[] = [];
+      for (const preset of city.presets) {
+        for (const mode of ['walk', 'bike'] as const) {
+          const res = cEngine.compute(preset.lon, preset.lat, mode, 900);
+          expect(res.ok, `${city.name} / ${preset.name} (${mode}) failed`).toBe(true);
+          if (!res.ok) continue;
+          expect(
+            res.result.snapDistanceMeters,
+            `${city.name} / ${preset.name} (${mode}) snapped too far`,
+          ).toBeLessThan(80);
+          expect(res.result.edgeCount).toBeGreaterThan(150);
+          expect(res.result.poiHitCount).toBeGreaterThan(0);
+          cityTimings.push(res.result.computeMs);
+        }
+      }
+      cityTimings.sort((a, b) => a - b);
+      const cityMedian = cityTimings[Math.floor(cityTimings.length / 2)]!;
+      expect(cityMedian, `${city.name} median routing too slow`).toBeLessThan(40);
+      checkedCities++;
+    }
+    expect(checkedCities).toBe(CITIES_LIST.length);
   });
 });

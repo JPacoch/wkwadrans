@@ -1,6 +1,6 @@
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -33,21 +33,34 @@ function siteUrlHtmlPlugin(siteUrl: string): Plugin {
   };
 }
 
-function computeDataHash(): string {
+function computeCityDataHashes(): Record<string, string> {
+  const hashes: Record<string, string> = {};
   try {
-    const dataDir = new URL('./public/data/', import.meta.url);
-    const files = readdirSync(dataDir)
-      .filter((f) => f.endsWith('.json'))
-      .sort();
-    const hash = createHash('sha256');
-    for (const file of files) {
-      hash.update(file);
-      hash.update(readFileSync(new URL(file, dataDir)));
+    const dataRoot = new URL('./public/data/', import.meta.url);
+    for (const entry of readdirSync(dataRoot).sort()) {
+      const entryUrl = new URL(`${entry}/`, dataRoot);
+      let isDir = false;
+      try {
+        isDir = statSync(entryUrl).isDirectory();
+      } catch {
+        isDir = false;
+      }
+      if (!isDir) continue;
+      const files = readdirSync(entryUrl)
+        .filter((f) => f.endsWith('.bin.gz') || f.endsWith('.bin') || f.endsWith('.json'))
+        .sort();
+      if (files.length === 0) continue;
+      const hash = createHash('sha256');
+      for (const file of files) {
+        hash.update(file);
+        hash.update(readFileSync(new URL(file, entryUrl)));
+      }
+      hashes[entry] = hash.digest('hex').slice(0, 8);
     }
-    return hash.digest('hex').slice(0, 8);
   } catch {
-    return 'dev';
+    // Fallback to empty map
   }
+  return hashes;
 }
 
 function getBuildDefines() {
@@ -63,7 +76,7 @@ function getBuildDefines() {
     readGit('git describe --tags --exact-match HEAD') ||
     readGit('git describe --tags --abbrev=0');
   const rawTag = envTag || gitTag;
-  const fallbackVersion = pkg.version ?? '0.1.4';
+  const fallbackVersion = pkg.version ?? '0.2.0';
   const normalizedVersion = (rawTag || fallbackVersion).replace(/^v/i, '');
   const releaseTag = rawTag ? (rawTag.startsWith('v') ? rawTag : `v${rawTag}`) : '';
 
@@ -86,7 +99,7 @@ function getBuildDefines() {
     __APP_COMMIT_SHORT__: JSON.stringify(commitShort),
     __APP_BUILD_DATE__: JSON.stringify(buildDate),
     __APP_REPO_URL__: JSON.stringify('https://github.com/JPacoch/wkwadrans'),
-    __APP_DATA_HASH__: JSON.stringify(computeDataHash()),
+    __APP_DATA_HASHES__: JSON.stringify(computeCityDataHashes()),
   };
 }
 

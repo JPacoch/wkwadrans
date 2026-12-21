@@ -22,7 +22,7 @@ export function useAddressSearch(
       return;
     }
 
-    const localNow = searchLocalPlaces(trimmed, streets, districts, 6);
+    const localNow = searchLocalPlaces(trimmed, streets, districts, 6, city);
     setResults(localNow);
     setActiveIndex(localNow.length > 0 ? 0 : -1);
 

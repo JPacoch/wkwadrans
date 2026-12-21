@@ -1,7 +1,7 @@
 <div align="center">
   <br />
   <img src="public/readme-logo.svg" alt="w kwadrans" height="72" />
-  <p><strong>Sprawdź, dokąd dotrzesz w 15 minut w Bydgoszczy, pieszo lub rowerem.</strong></p>
+  <p><strong>Sprawdź, dokąd dotrzesz w 15 minut pieszo lub rowerem w 10 polskich miastach.</strong></p>
 
   <p>
     <a href="https://github.com/JPacoch/wkwadrans/releases">
@@ -18,15 +18,16 @@
 
 ## O aplikacji
 
-**w kwadrans** to interaktywna mapa miasta 15-minutowego dla Bydgoszczy. Wpisz adres albo kliknij dowolny punkt na mapie, aby zobaczyć, jak zasięg spaceru lub jazdy rowerem rozchodzi się po prawdziwych ulicach, chodnikach, ścieżkach i kładkach.
+**w kwadrans** to interaktywna mapa miasta 15-minutowego obejmująca **10 polskich miast**: Bydgoszcz, Warszawę, Kraków, Wrocław, Poznań, Trójmiasto (Gdańsk, Sopot, Gdynia), Łódź, Szczecin, Lublin i Białystok. Wpisz adres albo kliknij dowolny punkt na mapie, aby zobaczyć, jak zasięg spaceru lub jazdy rowerem rozchodzi się po prawdziwych ulicach, chodnikach, ścieżkach i kładkach.
 
 W kilka sekund sprawdzisz, ile przystanków, parków, sklepów, aptek czy kawiarni masz w zasięgu kwadransa od domu, pracy lub nowego mieszkania.
 
 ## Co potrafi aplikacja
 
-- Wybierz dowolną ulicę, plac lub osiedle w Bydgoszczy, kliknij prosto na mapę albo skorzystaj z gotowych punktów startowych (*Stary Rynek*, *Wyspa Młyńska*, *Dworzec Główny*, *Bartodzieje*, *R. Kujawskie*, *Stary Fordon*).
+- Przełączaj się jednym kliknięciem między 10 polskimi miastami (z bezpośrednimi adresami `/warszawa`, `/krakow`, `/trojmiasto` itd.).
+- Wybierz dowolną ulicę, plac lub dzielnicę, kliknij prosto na mapę albo skorzystaj z gotowych punktów startowych.
 - Przełączaj się między spacerem a jazdą rowerem.
-- Przeglądaj 8 kategorii miejsc: przystanki, parki i zieleń, sklepy spożywcze, apteki, kawiarnie, restauracje, place zabaw oraz piekarnie.
+- Przeglądaj 8 kategorii miejsc (przystanki, parki i zieleń, sklepy spożywcze, apteki, kawiarnie, restauracje, place zabaw, piekarnie) lub tryb **Bez punktów**, rysujący wyłącznie sieć dostępnych ulic.
 - Włącz tryb **Porównaj**, aby zestawić dwie kategorie obok siebie, na przykład *Przystanki* i *Parki*.
 - Wybierz jeden z trzech stylów mapy: *Jasna*, *Minimal* lub *Ciemna*.
 - Pobierz animację jako **MP4** lub **GIF** w formacie `16:9`, `1:1` albo `9:16`, lub skopiuj link ze swoim widokiem.
@@ -37,8 +38,8 @@ Całość działa w przeglądarce na telefonie i komputerze, bez zakładania kon
 
 ## Źródła danych
 
-- Mapa, sieć ulic i miejsca w Bydgoszczy: [OpenStreetMap](https://www.openstreetmap.org/copyright) (licencja ODbL).
-- Wyszukiwarka adresów: [Photon](https://photon.komoot.io/) wspomagany lokalną bazą ulic i osiedli Bydgoszczy.
+- Mapa, sieć ulic i miejsca: [OpenStreetMap](https://www.openstreetmap.org/copyright) (licencja ODbL).
+- Wyszukiwarka adresów: [Photon](https://photon.komoot.io/) wspomagany lokalną bazą ulic i dzielnic każdego miasta.
 
 ## Współpraca
 

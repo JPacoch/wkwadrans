@@ -15,12 +15,12 @@ import {
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { BUILD_INFO } from '../config/buildInfo';
-import { BYDGOSZCZ_PRESETS } from '../config/presets';
 import { useAddressSearch } from '../hooks/useAddressSearch';
 import { searchLocalPlaces } from '../services/geocoder';
-import type { CityConfig, DistrictCentroid, StreetRecord, TravelMode } from '../types/geo';
+import type { CityConfig, CityId, DistrictCentroid, StreetRecord, TravelMode } from '../types/geo';
 import { haptic } from '../utils/haptics';
 import { BrandBadge, BrandLockup } from './BrandLogo';
+import { CitySwitcher } from './CitySwitcher';
 
 interface WelcomeViewProps {
   isOpen: boolean;
@@ -29,6 +29,7 @@ interface WelcomeViewProps {
   districts: readonly DistrictCentroid[];
   mode: TravelMode;
   isReady: boolean;
+  onChangeCity: (cityId: CityId) => void;
   onChangeMode: (mode: TravelMode) => void;
   onExploreMap: () => void;
   onSelectLocation: (lon: number, lat: number, label: string) => void;
@@ -49,6 +50,7 @@ export const WelcomeView = memo(function WelcomeView({
   districts,
   mode,
   isReady,
+  onChangeCity,
   onChangeMode,
   onExploreMap,
   onSelectLocation,
@@ -58,6 +60,8 @@ export const WelcomeView = memo(function WelcomeView({
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [arcRotation, setArcRotation] = useState(-90);
   const [pulseKey, setPulseKey] = useState(0);
+  const [citySwitchTick, setCitySwitchTick] = useState(0);
+  const prevCityIdRef = useRef<CityId>(city.id);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -68,6 +72,18 @@ export const WelcomeView = memo(function WelcomeView({
 
   const { results, searching, photonAvailable, activeIndex, setActiveIndex, clearResults } =
     useAddressSearch(query, city, streets, districts);
+
+  // Smoothly animate city-specific copy, placeholder, presets & logo quarter-turn on city switch
+  useEffect(() => {
+    if (prevCityIdRef.current !== city.id) {
+      prevCityIdRef.current = city.id;
+      setCitySwitchTick((t) => t + 1);
+      setQuery('');
+      clearResults();
+      setDropdownOpen(false);
+      setArcRotation((deg) => deg + 90);
+    }
+  }, [city.id, clearResults]);
 
   // Sync native `inert` attribute so keyboard & assistive tech skip the overlay while hidden
   useEffect(() => {
@@ -142,7 +158,7 @@ export const WelcomeView = memo(function WelcomeView({
         commitLocation(item.lon, item.lat, item.label);
         return;
       }
-      const quick = searchLocalPlaces(trimmed, streets, districts, 1);
+      const quick = searchLocalPlaces(trimmed, streets, districts, 1, city);
       if (quick[0]) {
         commitLocation(quick[0].lon, quick[0].lat, quick[0].label);
         return;
@@ -206,9 +222,7 @@ export const WelcomeView = memo(function WelcomeView({
               </span>
 
               <div className="flex shrink-0 items-center gap-2">
-                <span className="surface-control hidden items-center rounded-full px-3 py-1.5 text-[0.75rem] font-medium text-[var(--color-text-secondary)] sm:inline-flex">
-                  {city.name}
-                </span>
+                <CitySwitcher city={city} onChange={onChangeCity} />
                 <button
                   type="button"
                   onClick={() => {
@@ -217,8 +231,8 @@ export const WelcomeView = memo(function WelcomeView({
                   }}
                   className="group surface-control pressable inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-semibold text-[var(--color-text-strong)] hover:bg-[var(--color-surface-subtle)]"
                 >
-                  <span className="max-[359px]:hidden">Przejdź do mapy</span>
-                  <span className="hidden max-[359px]:inline">Mapa</span>
+                  <span className="max-[420px]:hidden">Przejdź do mapy</span>
+                  <span className="hidden max-[420px]:inline">Mapa</span>
                   <ArrowRight
                     className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 ease-out group-hover:translate-x-[2.5px] motion-reduce:transform-none"
                     strokeWidth={2}
@@ -271,8 +285,18 @@ export const WelcomeView = memo(function WelcomeView({
               </h1>
 
               <p className="animate-hero-2 relative z-10 mt-3.5 max-w-[44ch] text-[0.9375rem] leading-[1.52] text-[var(--color-text-secondary)] [text-wrap:pretty] sm:mt-4 sm:text-[1.0625rem]">
-                Wpisz adres w&nbsp;Bydgoszczy i&nbsp;zobacz, dokąd dotrzesz
-                w&nbsp;15&nbsp;minut pieszo lub rowerem.
+                Wpisz adres{' '}
+                <span
+                  key={citySwitchTick > 0 ? city.id : 'initial'}
+                  className={
+                    citySwitchTick > 0
+                      ? 'animate-city-text inline-block font-medium text-[var(--color-text-strong)]'
+                      : 'inline-block font-medium text-[var(--color-text-strong)]'
+                  }
+                >
+                  {city.locative}
+                </span>{' '}
+                i&nbsp;zobacz, dokąd dotrzesz w&nbsp;15&nbsp;minut pieszo lub rowerem.
               </p>
 
               <div ref={wrapRef} className="animate-hero-3 relative z-30 mt-6 w-full text-start sm:mt-7">
@@ -332,46 +356,64 @@ export const WelcomeView = memo(function WelcomeView({
                         strokeWidth={1.85}
                         aria-hidden="true"
                       />
-                      <span className="min-w-0 flex-1 truncate text-base text-[var(--color-text-secondary)]">
-                        {trimmed || 'np. Gdańska 15, Stary Rynek…'}
+                      <span
+                        key={citySwitchTick > 0 && !trimmed ? city.id : 'static'}
+                        className={`min-w-0 flex-1 truncate text-base text-[var(--color-text-secondary)] ${
+                          citySwitchTick > 0 && !trimmed ? 'animate-city-text' : ''
+                        }`}
+                      >
+                        {trimmed || city.placeholder}
                       </span>
                     </button>
 
                     <div className="hidden min-h-[48px] min-w-0 flex-1 items-center rounded-[14px] border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] px-3 has-[input:focus-visible]:border-[var(--color-focus)] has-[input:focus-visible]:bg-[var(--color-surface)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[var(--color-focus)] sm:flex">
                       <label htmlFor={inputId} className="sr-only">
-                        Wpisz adres startowy w Bydgoszczy
+                        Wpisz adres startowy {city.locative}
                       </label>
                       <Search
                         className="h-4.5 w-4.5 shrink-0 text-[var(--color-text-secondary)]"
                         strokeWidth={1.85}
                         aria-hidden="true"
                       />
-                      <input
-                        ref={inputRef}
-                        id={inputId}
-                        type="text"
-                        inputMode="search"
-                        autoComplete="off"
-                        spellCheck={false}
-                        role="combobox"
-                        aria-autocomplete="list"
-                        aria-expanded={showDesktopList}
-                        aria-controls={listboxId}
-                        aria-activedescendant={
-                          showDesktopList && activeIndex >= 0
-                            ? `${listboxId}-opt-${activeIndex}`
-                            : undefined
-                        }
-                        value={query}
-                        onFocus={() => setDropdownOpen(true)}
-                        onChange={(e) => {
-                          setQuery(e.target.value);
-                          setDropdownOpen(true);
-                        }}
-                        onKeyDown={handleKeyDown}
-                        placeholder="np. Gdańska 15, Stary Rynek…"
-                        className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-base font-normal text-[var(--color-text-strong)] placeholder:text-[var(--color-text-secondary)] focus-visible:outline-none"
-                      />
+                      <div className="relative min-w-0 flex-1">
+                        {query.length === 0 && (
+                          <span
+                            key={citySwitchTick > 0 ? city.id : 'initial'}
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-y-0 inset-x-0 flex items-center truncate px-2.5 text-base font-normal text-[var(--color-text-secondary)] select-none ${
+                              citySwitchTick > 0 ? 'animate-city-text' : ''
+                            }`}
+                          >
+                            {city.placeholder}
+                          </span>
+                        )}
+                        <input
+                          ref={inputRef}
+                          id={inputId}
+                          type="text"
+                          inputMode="search"
+                          autoComplete="off"
+                          spellCheck={false}
+                          role="combobox"
+                          aria-autocomplete="list"
+                          aria-expanded={showDesktopList}
+                          aria-controls={listboxId}
+                          aria-activedescendant={
+                            showDesktopList && activeIndex >= 0
+                              ? `${listboxId}-opt-${activeIndex}`
+                              : undefined
+                          }
+                          value={query}
+                          onFocus={() => setDropdownOpen(true)}
+                          onChange={(e) => {
+                            setQuery(e.target.value);
+                            setDropdownOpen(true);
+                          }}
+                          onKeyDown={handleKeyDown}
+                          placeholder={city.placeholder}
+                          className="relative z-10 w-full min-w-0 bg-transparent px-2.5 py-2 text-base font-normal text-[var(--color-text-strong)] placeholder:text-transparent focus-visible:outline-none"
+                        />
+                      </div>
                       {searching ? (
                         <Loader2
                           className="h-4 w-4 shrink-0 animate-spin text-[var(--color-text-secondary)]"
@@ -425,7 +467,7 @@ export const WelcomeView = memo(function WelcomeView({
                   <div className="surface-dialog animate-popover scroll-contain absolute inset-x-0 top-full z-40 mt-2 hidden max-h-[min(46dvh,296px)] overflow-y-auto rounded-[18px] p-1.5 sm:block">
                     {results.length === 0 && !searching ? (
                       <div className="px-3 py-3 text-sm text-[var(--color-text-body)]">
-                        Brak wyników dla „{trimmed}” w&nbsp;Bydgoszczy.{' '}
+                        Brak wyników dla „{trimmed}” {city.locative}.{' '}
                         <button
                           type="button"
                           onClick={() => {
@@ -477,7 +519,7 @@ export const WelcomeView = memo(function WelcomeView({
                     )}
                     {!photonAvailable && (
                       <p className="mt-1 border-t border-[var(--color-border-subtle)] px-3 pb-1 pt-2 text-[0.75rem] text-[var(--color-text-secondary)]">
-                        Wyszukiwanie lokalne - nazwy ulic i&nbsp;osiedli Bydgoszczy
+                        Wyszukiwanie lokalne - nazwy ulic i&nbsp;dzielnic {city.genitive}
                       </p>
                     )}
                   </div>
@@ -488,13 +530,20 @@ export const WelcomeView = memo(function WelcomeView({
                 <span className="mb-0.5 w-full text-center text-[0.75rem] font-medium text-[var(--color-text-secondary)] sm:mb-0 sm:me-1 sm:w-auto sm:text-[0.8125rem]">
                   Szybki start:
                 </span>
-                {BYDGOSZCZ_PRESETS.map((preset) => (
+                {city.presets.map((preset, idx) => (
                   <button
-                    key={preset.id}
+                    key={`${city.id}-${preset.id}`}
                     type="button"
                     disabled={!isReady}
                     onClick={() => commitLocation(preset.lon, preset.lat, preset.name)}
-                    className="surface-control pressable inline-flex min-h-[38px] items-center whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium text-[var(--color-text-strong)] hover:bg-[var(--color-surface-subtle)] disabled:opacity-50"
+                    style={
+                      citySwitchTick > 0
+                        ? { animationDelay: `${idx * 24}ms` }
+                        : undefined
+                    }
+                    className={`surface-control pressable inline-flex min-h-[38px] items-center whitespace-nowrap rounded-full px-3.5 text-[0.8125rem] font-medium text-[var(--color-text-strong)] hover:bg-[var(--color-surface-subtle)] disabled:opacity-80 ${
+                      citySwitchTick > 0 ? 'animate-city-chip' : ''
+                    }`}
                   >
                     {preset.shortLabel}
                   </button>
@@ -639,7 +688,7 @@ export const WelcomeView = memo(function WelcomeView({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Wyszukaj adres w Bydgoszczy"
+          aria-label={`Wyszukaj adres ${city.locative}`}
           className="animate-mode-swap fixed inset-0 z-50 flex h-[100dvh] flex-col bg-[var(--color-surface)] sm:hidden"
           style={{
             paddingTop: 'max(10px, env(safe-area-inset-top))',
@@ -661,7 +710,7 @@ export const WelcomeView = memo(function WelcomeView({
 
             <div className="flex min-h-[44px] min-w-0 flex-1 items-center rounded-full bg-[var(--color-surface-muted)] px-3.5">
               <label htmlFor={mobileInputId} className="sr-only">
-                Wpisz adres startowy w Bydgoszczy
+                Wpisz adres startowy {city.locative}
               </label>
               <input
                 ref={mobileInputRef}
@@ -705,7 +754,7 @@ export const WelcomeView = memo(function WelcomeView({
             {trimmed.length >= 2 ? (
               results.length === 0 && !searching ? (
                 <div className="rounded-[16px] bg-[var(--color-surface-subtle)] px-4 py-4 text-sm text-[var(--color-text-body)]">
-                  Brak wyników dla „{trimmed}” w&nbsp;Bydgoszczy.{' '}
+                  Brak wyników dla „{trimmed}” {city.locative}.{' '}
                   <button
                     type="button"
                     onClick={() => {
@@ -746,10 +795,10 @@ export const WelcomeView = memo(function WelcomeView({
             ) : (
               <div>
                 <p className="px-2 pb-2 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-[var(--color-text-secondary)]">
-                  Szybki start w Bydgoszczy
+                  Szybki start {city.locative}
                 </p>
                 <div className="divide-y divide-[var(--color-border-subtle)]">
-                  {BYDGOSZCZ_PRESETS.map((preset) => (
+                  {city.presets.map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
@@ -771,7 +820,7 @@ export const WelcomeView = memo(function WelcomeView({
 
             {trimmed.length >= 2 && !photonAvailable && (
               <p className="mt-2 border-t border-[var(--color-border-subtle)] px-2 pt-2.5 text-[0.75rem] text-[var(--color-text-secondary)]">
-                Wyszukiwanie lokalne - nazwy ulic i&nbsp;osiedli Bydgoszczy
+                Wyszukiwanie lokalne - nazwy ulic i&nbsp;dzielnic {city.genitive}
               </p>
             )}
           </div>

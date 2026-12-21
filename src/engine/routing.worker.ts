@@ -1,16 +1,15 @@
 import type {
-  RawGraphData,
   RawPoisData,
   RenderGraph,
   RouteError,
   RouteResult,
   TravelMode,
 } from '../types/geo';
-import { createCityProjection } from './projection';
+import { createCityProjection, type CityProjection } from './projection';
 import {
   buildCompactPoiIndex,
-  buildCsrGraph,
   extractRenderGraph,
+  parseBinaryCsrGraph,
   RoutingEngine,
 } from './routingCore';
 
@@ -19,10 +18,17 @@ export type RoutingWorkerRequest =
       type: 'init';
       centerLon: number;
       centerLat: number;
+      cityLocative: string;
       maxSnapMeters: number;
-      walkGraphUrl: string;
-      bikeGraphUrl: string;
+      initialMode: TravelMode;
+      graphUrl: string;
       poisUrl: string;
+    }
+  | {
+      type: 'loadMode';
+      requestId: number;
+      mode: TravelMode;
+      graphUrl: string;
     }
   | {
       type: 'route';
@@ -36,8 +42,14 @@ export type RoutingWorkerRequest =
 export type RoutingWorkerResponse =
   | {
       type: 'ready';
-      walkRender: RenderGraph;
-      bikeRender: RenderGraph;
+      mode: TravelMode;
+      renderGraph: RenderGraph;
+    }
+  | {
+      type: 'modeReady';
+      requestId: number;
+      mode: TravelMode;
+      renderGraph: RenderGraph;
     }
   | { type: 'result'; requestId: number; result: RouteResult }
   | { type: 'error'; requestId?: number; error: RouteError };
@@ -50,6 +62,7 @@ interface WorkerScope {
 const workerSelf = globalThis as unknown as WorkerScope;
 
 let engine: RoutingEngine | null = null;
+let projection: CityProjection | null = null;
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -59,41 +72,86 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function fetchBinary(url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Nie udało się pobrać pliku ${url} (HTTP ${res.status}).`);
+  }
+  const raw = await res.arrayBuffer();
+  if (raw.byteLength >= 2) {
+    const head = new Uint8Array(raw, 0, 2);
+    // Transparently decompress gzip-packed WKWG graphs (0x1f 0x8b magic)
+    if (head[0] === 0x1f && head[1] === 0x8b) {
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error(
+          'Twoja przeglądarka nie obsługuje natywnej dekompresji mapy (DecompressionStream).',
+        );
+      }
+      const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+      return new Response(stream).arrayBuffer();
+    }
+  }
+  return raw;
+}
+
+function renderGraphTransfers(rg: RenderGraph): Transferable[] {
+  return [
+    rg.nodesX.buffer,
+    rg.nodesY.buffer,
+    rg.bgFrom.buffer,
+    rg.bgTo.buffer,
+    rg.bgClass.buffer,
+  ];
+}
+
 workerSelf.onmessage = async (ev: MessageEvent<RoutingWorkerRequest>) => {
   const msg = ev.data;
   try {
     if (msg.type === 'init') {
       const proj = createCityProjection(msg.centerLon, msg.centerLat);
-      const [walkRaw, bikeRaw, poisRaw] = await Promise.all([
-        fetchJson<RawGraphData>(msg.walkGraphUrl),
-        fetchJson<RawGraphData>(msg.bikeGraphUrl),
+      projection = proj;
+      const [graphBuf, poisRaw] = await Promise.all([
+        fetchBinary(msg.graphUrl),
         fetchJson<RawPoisData>(msg.poisUrl),
       ]);
 
-      const walkCsr = buildCsrGraph(walkRaw, proj);
-      const bikeCsr = buildCsrGraph(bikeRaw, proj);
-      const walkRender = extractRenderGraph(walkCsr);
-      const bikeRender = extractRenderGraph(bikeCsr);
+      const csr = parseBinaryCsrGraph(graphBuf, proj);
+      const renderGraph = extractRenderGraph(csr);
 
-      const nextEngine = new RoutingEngine(proj, msg.maxSnapMeters);
-      nextEngine.setGraph(walkCsr);
-      nextEngine.setGraph(bikeCsr);
+      const nextEngine = new RoutingEngine(proj, msg.maxSnapMeters, msg.cityLocative);
+      nextEngine.setGraph(csr);
       nextEngine.setPois(buildCompactPoiIndex(poisRaw));
       engine = nextEngine;
 
-      const transfers: Transferable[] = [
-        walkRender.nodesX.buffer,
-        walkRender.nodesY.buffer,
-        walkRender.bgFrom.buffer,
-        walkRender.bgTo.buffer,
-        walkRender.bgClass.buffer,
-        bikeRender.nodesX.buffer,
-        bikeRender.nodesY.buffer,
-        bikeRender.bgFrom.buffer,
-        bikeRender.bgTo.buffer,
-        bikeRender.bgClass.buffer,
-      ];
-      workerSelf.postMessage({ type: 'ready', walkRender, bikeRender }, transfers);
+      workerSelf.postMessage(
+        { type: 'ready', mode: msg.initialMode, renderGraph },
+        renderGraphTransfers(renderGraph),
+      );
+      return;
+    }
+
+    if (msg.type === 'loadMode') {
+      if (!engine || !projection) {
+        workerSelf.postMessage({
+          type: 'error',
+          requestId: msg.requestId,
+          error: {
+            code: 'NOT_READY',
+            message: 'Silnik trasowania jest jeszcze inicjalizowany.',
+          },
+        });
+        return;
+      }
+
+      const graphBuf = await fetchBinary(msg.graphUrl);
+      const csr = parseBinaryCsrGraph(graphBuf, projection);
+      const renderGraph = extractRenderGraph(csr);
+      engine.setGraph(csr);
+
+      workerSelf.postMessage(
+        { type: 'modeReady', requestId: msg.requestId, mode: msg.mode, renderGraph },
+        renderGraphTransfers(renderGraph),
+      );
       return;
     }
 
@@ -140,7 +198,7 @@ workerSelf.onmessage = async (ev: MessageEvent<RoutingWorkerRequest>) => {
     const message = err instanceof Error ? err.message : 'Nieoczekiwany błąd wyznaczania trasy.';
     workerSelf.postMessage({
       type: 'error',
-      requestId: msg.type === 'route' ? msg.requestId : undefined,
+      requestId: msg.type === 'init' ? undefined : msg.requestId,
       error: { code: 'INTERNAL', message },
     });
   }

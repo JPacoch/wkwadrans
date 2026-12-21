@@ -13,6 +13,7 @@ import {
   computeRouteFocusCamera,
   zoomCameraAt,
   type CityProjection,
+  type MobileFocusMetric,
 } from '../engine/projection';
 import {
   computeInteractiveLayout,
@@ -23,6 +24,7 @@ import {
 } from '../engine/renderer';
 import type {
   CategoryId,
+  CityConfig,
   DurationSeconds,
   LoadedCityData,
   MapCamera,
@@ -40,8 +42,11 @@ export interface MapViewportHandle {
 }
 
 interface MapViewportProps {
+  city: CityConfig;
+  dataCity: CityConfig | null;
   data: LoadedCityData | null;
   projection: CityProjection | null;
+  isSwitchingCity?: boolean;
   route: RouteResult | null;
   mode: TravelMode;
   viewMode: ViewMode;
@@ -78,8 +83,11 @@ const DRAG_THRESHOLD_PX = 6;
 
 export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(function MapViewport(
   {
+    city,
+    dataCity,
     data,
     projection,
+    isSwitchingCity = false,
     route,
     mode,
     viewMode,
@@ -133,8 +141,11 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
   const [sizeTick, setSizeTick] = useState(0);
 
   const propsRef = useRef({
+    city,
+    dataCity,
     data,
     projection,
+    isSwitchingCity,
     route,
     mode,
     viewMode,
@@ -150,8 +161,11 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     onScaleChange,
   });
   propsRef.current = {
+    city,
+    dataCity,
     data,
     projection,
+    isSwitchingCity,
     route,
     mode,
     viewMode,
@@ -307,6 +321,18 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
     [cancelTween, drawNow],
   );
 
+  const lastCityIdRef = useRef<string | null>(dataCity?.id ?? null);
+  const getMobileFocus = useCallback((): MobileFocusMetric | undefined => {
+    const p = propsRef.current;
+    const focusCity = p.dataCity ?? p.city;
+    if (!p.projection) return undefined;
+    return {
+      x: p.projection.lonToX(focusCity.mobileFocus.lon),
+      y: p.projection.latToY(focusCity.mobileFocus.lat),
+      spanMeters: focusCity.mobileFocus.spanMeters,
+    };
+  }, []);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -314,7 +340,13 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
         const p = propsRef.current;
         if (!p.data) return;
         const { pw, ph } = getPrimaryPanelSize();
-        const target = computeCityOverviewCamera(pw, ph, p.data.basemap.bboxMetric, dprRef.current);
+        const target = computeCityOverviewCamera(
+          pw,
+          ph,
+          p.data.basemap.bboxMetric,
+          dprRef.current,
+          getMobileFocus(),
+        );
         startTween(target, instant ? 0 : 480);
       },
       flyToRoute(nextRoute: RouteResult, instant = false) {
@@ -456,15 +488,47 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
   }, [viewMode, prefersReducedMotion, drawNow]);
 
   useEffect(() => {
-    if (!data) return;
-    const { pw, ph } = getPrimaryPanelSize();
-    if (cameraRef.current) {
-      cameraRef.current = clampCamera(cameraRef.current, pw, ph, data.basemap.bboxMetric, dprRef.current);
-    } else {
-      cameraRef.current = computeCityOverviewCamera(pw, ph, data.basemap.bboxMetric, dprRef.current);
+    if (!data || !dataCity) {
+      cameraRef.current = null;
+      lastCityIdRef.current = null;
+      return;
     }
-    drawNow();
-  }, [data, route, mode, viewMode, catA, catB, mapStyle, sizeTick, renderVersion, drawNow, getPrimaryPanelSize]);
+    const { pw, ph } = getPrimaryPanelSize();
+    const prevCityId = lastCityIdRef.current;
+    const cityChanged = prevCityId !== dataCity.id;
+    lastCityIdRef.current = dataCity.id;
+    if (cameraRef.current && !cityChanged) {
+      cameraRef.current = clampCamera(cameraRef.current, pw, ph, data.basemap.bboxMetric, dprRef.current);
+      drawNow();
+    } else {
+      cancelTween();
+      cacheRef.current?.clear();
+      const target = computeCityOverviewCamera(
+        pw,
+        ph,
+        data.basemap.bboxMetric,
+        dprRef.current,
+        getMobileFocus(),
+      );
+      if (prevCityId !== null && cityChanged && !prefersReducedMotion) {
+        // Gentle arrival glide + soft opacity reveal when switching cities (works for both cached & network loads)
+        interactingRef.current = true;
+        cameraRef.current = {
+          ...target,
+          scale: target.scale * 0.93,
+        };
+        drawNow();
+        startTween(target, 380);
+        canvasRef.current?.animate(
+          [{ opacity: 0.5 }, { opacity: 1 }],
+          { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      } else {
+        cameraRef.current = target;
+        drawNow();
+      }
+    }
+  }, [dataCity, data, route, mode, viewMode, catA, catB, mapStyle, sizeTick, renderVersion, prefersReducedMotion, cancelTween, drawNow, getMobileFocus, getPrimaryPanelSize, startTween]);
 
   // Native non-passive wheel listener for smooth cursor-anchored zooming
   useEffect(() => {
@@ -761,7 +825,10 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
       ev.preventDefault();
       return;
     } else if (ev.key === '0') {
-      startTween(computeCityOverviewCamera(pw, ph, data.basemap.bboxMetric, dprRef.current), 360);
+      startTween(
+        computeCityOverviewCamera(pw, ph, data.basemap.bboxMetric, dprRef.current, getMobileFocus()),
+        360,
+      );
       ev.preventDefault();
       return;
     } else {
@@ -782,7 +849,8 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
         ref={canvasRef}
         tabIndex={0}
         role="application"
-        aria-label="Interaktywna mapa Bydgoszczy. Kliknij, aby wybrać punkt startowy, przeciągnij lub użyj strzałek, aby przesuwać, a kółka myszy albo klawiszy plus i minus, aby przybliżać."
+        data-switching={isSwitchingCity ? 'true' : 'false'}
+        aria-label={`Interaktywna mapa ${city.genitive}. Kliknij, aby wybrać punkt startowy, przeciągnij lub użyj strzałek, aby przesuwać, a kółka myszy albo klawiszy plus i minus, aby przybliżać.`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={(e) => endPointer(e, true)}
@@ -794,10 +862,25 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
           }
         }}
         onKeyDown={handleKeyDown}
-        className={`block h-full w-full select-none touch-none ${
-          isDragging ? 'cursor-grabbing' : data ? 'cursor-grab' : 'cursor-wait'
+        className={`map-canvas-transition block h-full w-full select-none touch-none ${
+          isDragging ? 'cursor-grabbing' : data && !isSwitchingCity ? 'cursor-grab' : 'cursor-wait'
         }`}
       />
+
+      {isSwitchingCity && !loadError && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="surface-floating animate-delayed-pill flex items-center gap-2.5 rounded-full px-4 py-2.5">
+            <Loader2
+              className="h-4 w-4 shrink-0 animate-spin text-[var(--color-accent-solid)]"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span className="text-sm font-semibold text-[var(--color-text-strong)]">
+              {city.name}…
+            </span>
+          </div>
+        </div>
+      )}
 
       {!data && !loadError && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[var(--color-canvas)]/80 backdrop-blur-xs">
@@ -809,7 +892,7 @@ export const MapViewport = forwardRef<MapViewportHandle, MapViewportProps>(funct
             />
             <div>
               <p className="text-sm font-semibold leading-snug text-[var(--color-text-strong)]">
-                Ładowanie mapy Bydgoszczy…
+                Ładowanie mapy {city.genitive}…
               </p>
               <p className="text-[0.8125rem] leading-snug text-[var(--color-text-secondary)]">
                 Sieć ulic, rzeki i punkty z OpenStreetMap

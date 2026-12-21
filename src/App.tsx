@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryChips, ComparePanelBadge } from './components/CategoryChips';
+import { CitySwitcher } from './components/CitySwitcher';
 import { ExportDialog } from './components/ExportDialog';
 import { MapStylePicker } from './components/MapStylePicker';
 import { MapViewport, type MapViewportHandle } from './components/MapViewport';
@@ -24,8 +25,11 @@ import { PlaybackDock } from './components/PlaybackDock';
 import { SearchBar } from './components/SearchBar';
 import { WelcomeView } from './components/WelcomeView';
 import { CATEGORIES, CATEGORY_MAP } from './config/categories';
-import { ACTIVE_CITY } from './config/city';
-import { BYDGOSZCZ_PRESETS } from './config/presets';
+import {
+  cityPathname,
+  getCityById,
+  parseCityFromPathname,
+} from './config/city';
 import { MAP_THEMES } from './config/theme';
 import { loadCityBundle, RoutingRequestError, type CityBundle } from './engine/dataLoader';
 import {
@@ -40,6 +44,8 @@ import { findNearestDistrict, reverseGeocode } from './services/geocoder';
 import type {
   AspectRatioId,
   CategoryId,
+  CityConfig,
+  CityId,
   DurationSeconds,
   MapStyleId,
   RouteResult,
@@ -61,6 +67,7 @@ interface ToastState {
 }
 
 interface InitialParams {
+  cityId: CityId;
   origin: { lon: number; lat: number } | null;
   label: string;
   needsReverseGeocode: boolean;
@@ -74,8 +81,11 @@ interface InitialParams {
 }
 
 function resolveInitialParams(): InitialParams {
+  const cityId =
+    typeof window !== 'undefined' ? parseCityFromPathname(window.location.pathname) : 'bydgoszcz';
+  const city: CityConfig = getCityById(cityId);
   const parsed = parseUrlState(typeof window !== 'undefined' ? window.location.search : '');
-  const [west, south, east, north] = ACTIVE_CITY.bbox;
+  const [west, south, east, north] = city.bbox;
   const hasValidCoords =
     parsed.lon !== undefined &&
     parsed.lat !== undefined &&
@@ -90,18 +100,19 @@ function resolveInitialParams(): InitialParams {
 
   if (hasValidCoords && parsed.lon !== undefined && parsed.lat !== undefined) {
     origin = { lon: parsed.lon, lat: parsed.lat };
-    const match = BYDGOSZCZ_PRESETS.find(
+    const match = city.presets.find(
       (p) => Math.abs(p.lon - parsed.lon!) < 0.0004 && Math.abs(p.lat - parsed.lat!) < 0.0004,
     );
     if (match) {
       label = match.name;
     } else {
-      label = ACTIVE_CITY.name;
+      label = city.name;
       needsReverseGeocode = true;
     }
   }
 
   return {
+    cityId,
     origin,
     label,
     needsReverseGeocode,
@@ -148,8 +159,6 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-const QUICK_PRESETS = BYDGOSZCZ_PRESETS.slice(0, 4);
-
 export function App() {
   const initialRef = useRef<InitialParams | null>(null);
   if (initialRef.current === null) {
@@ -160,7 +169,14 @@ export function App() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
-  const [bundle, setBundle] = useState<CityBundle | null>(null);
+  const [cityId, setCityId] = useState<CityId>(initial.cityId);
+  const [citySwitchTick, setCitySwitchTick] = useState(0);
+  const activeCity = getCityById(cityId);
+  const quickPresets = activeCity.presets.slice(0, 4);
+
+  const [loadedBundle, setLoadedBundle] = useState<CityBundle | null>(null);
+  const bundle = loadedBundle && loadedBundle.city.id === activeCity.id ? loadedBundle : null;
+  const isSwitchingCity = loadedBundle !== null && loadedBundle.city.id !== activeCity.id;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -242,24 +258,75 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    document.title = `w kwadrans - ${activeCity.name} w 15 minut`;
+  }, [activeCity.name]);
+
+  const initialModeRef = useRef<TravelMode>(initial.mode);
+  useEffect(() => {
     let cancelled = false;
     setLoadError(null);
-    loadCityBundle(ACTIVE_CITY)
+    loadCityBundle(activeCity, initialModeRef.current)
       .then((loaded) => {
-        if (!cancelled) setBundle(loaded);
+        if (!cancelled) {
+          setLoadedBundle(loaded);
+          setRenderVersion((v) => v + 1);
+        }
       })
       .catch((err) => {
         if (cancelled) return;
         setLoadError(
           err instanceof Error
             ? err.message
-            : 'Nie udało się pobrać danych Bydgoszczy. Odśwież stronę i spróbuj ponownie.',
+            : `Nie udało się pobrać danych ${activeCity.genitive}. Odśwież stronę i spróbuj ponownie.`,
         );
       });
     return () => {
       cancelled = true;
     };
-  }, [loadAttempt]);
+  }, [activeCity, loadAttempt]);
+
+  const handleSelectCity = useCallback(
+    (nextCityId: CityId, pushHistory = true) => {
+      if (nextCityId === cityId) return;
+      routeReqSeqRef.current += 1;
+      reverseAbortRef.current?.abort();
+      exportAbortRef.current?.abort();
+      dismissToast();
+      setIsPlaying(false);
+      setOrigin(null);
+      setOriginLabel('');
+      setRoute(null);
+      simTimeRef.current = 0;
+      animProgressRef.current = 0;
+      setUiSimTime(0);
+      setLiveCounts([0, 0]);
+      setMobileSheetExpanded(false);
+      setHintDismissed(false);
+      setExportOpen(false);
+      didInitialEnterRef.current = false;
+      initialModeRef.current = mode;
+      setCitySwitchTick((t) => t + 1);
+      setCityId(nextCityId);
+      if (pushHistory && typeof window !== 'undefined') {
+        const nextPath = cityPathname(nextCityId);
+        if (window.location.pathname !== nextPath) {
+          window.history.pushState(null, '', nextPath);
+        }
+      }
+    },
+    [cityId, dismissToast, mode],
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      const nextCity = parseCityFromPathname(window.location.pathname);
+      if (nextCity !== cityId) {
+        handleSelectCity(nextCity, false);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [cityId, handleSelectCity]);
 
   useEffect(() => {
     return () => {
@@ -341,7 +408,7 @@ export function App() {
         setOrigin(null);
         setOriginLabel('');
         showToast(
-          err instanceof Error ? err.message : 'Wybierz punkt bliżej sieci ulic w Bydgoszczy.',
+          err instanceof Error ? err.message : `Wybierz punkt bliżej sieci ulic ${bundle.city.locative}.`,
           'error',
         );
       });
@@ -358,11 +425,12 @@ export function App() {
       duration,
       mapStyle,
     });
-    const nextUrl = `${window.location.pathname}${query}`;
+    const basePath = cityPathname(cityId);
+    const nextUrl = `${basePath}${query}`;
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [origin, mode, catA, catB, ratio, viewMode, duration, mapStyle]);
+  }, [cityId, origin, mode, catA, catB, ratio, viewMode, duration, mapStyle]);
 
   const computeAndCommit = useCallback(
     (
@@ -425,13 +493,22 @@ export function App() {
   const handleChangeMode = useCallback(
     (nextMode: TravelMode) => {
       if (nextMode === mode) return;
+      initialModeRef.current = nextMode;
       if (origin) {
         computeAndCommit(origin.lon, origin.lat, nextMode, { keepSheetState: true });
       } else {
         setMode(nextMode);
+        if (bundle && !bundle.data.renderGraphs[nextMode]) {
+          void bundle.router
+            .ensureMode(nextMode)
+            .then(() => setRenderVersion((v) => v + 1))
+            .catch(() => {
+              // Error will be surfaced if user computes a route
+            });
+        }
       }
     },
-    [mode, origin, computeAndCommit],
+    [bundle, mode, origin, computeAndCommit],
   );
 
   const handleClearOrigin = useCallback(() => {
@@ -617,8 +694,8 @@ export function App() {
       duration,
       mapStyle,
     });
-    return `${window.location.origin}${window.location.pathname}${query}`;
-  }, [origin, mode, catA, catB, ratio, viewMode, duration, mapStyle]);
+    return `${window.location.origin}${cityPathname(cityId)}${query}`;
+  }, [cityId, origin, mode, catA, catB, ratio, viewMode, duration, mapStyle]);
 
   const handleCopyLink = useCallback(async () => {
     const url = buildShareUrl();
@@ -638,10 +715,12 @@ export function App() {
       const url = buildShareUrl();
       try {
         await navigator.share({
-          title: originLabel ? `w kwadrans - ${originLabel}` : 'w kwadrans - Bydgoszcz',
+          title: originLabel
+            ? `w kwadrans - ${originLabel} (${activeCity.name})`
+            : `w kwadrans - ${activeCity.name}`,
           text: originLabel
-            ? `Zobacz, dokąd dotrzesz w 15 minut od: ${originLabel}`
-            : 'Mapa dostępności 15-minutowej Bydgoszczy',
+            ? `Zobacz, dokąd dotrzesz w 15 minut od: ${originLabel} (${activeCity.name})`
+            : `Mapa dostępności 15-minutowej ${activeCity.genitive}`,
           url,
         });
         return;
@@ -651,7 +730,7 @@ export function App() {
       }
     }
     await handleCopyLink();
-  }, [canNativeShare, buildShareUrl, originLabel, handleCopyLink]);
+  }, [canNativeShare, buildShareUrl, originLabel, activeCity, handleCopyLink]);
 
   const scaleBar = useMemo(() => computeScaleBar(cssPxPerMeter), [cssPxPerMeter]);
   const metaA = CATEGORY_MAP[catA];
@@ -660,12 +739,19 @@ export function App() {
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-[var(--color-canvas)]">
-      {!showWelcome && <h1 className="sr-only">w kwadrans - mapa dostępności 15-minutowej Bydgoszczy</h1>}
+      {!showWelcome && (
+        <h1 className="sr-only">
+          w kwadrans - mapa dostępności 15-minutowej {activeCity.genitive}
+        </h1>
+      )}
 
       <MapViewport
         ref={mapRef}
-        data={bundle?.data ?? null}
-        projection={bundle?.projection ?? null}
+        city={activeCity}
+        dataCity={loadedBundle?.city ?? null}
+        data={loadedBundle?.data ?? null}
+        projection={loadedBundle?.projection ?? null}
+        isSwitchingCity={isSwitchingCity}
         route={route}
         mode={mode}
         viewMode={viewMode}
@@ -689,11 +775,12 @@ export function App() {
       {!loadError && (
         <WelcomeView
           isOpen={showWelcome}
-          city={ACTIVE_CITY}
+          city={activeCity}
           streets={bundle?.data.streets ?? []}
           districts={bundle?.data.basemap.districts ?? []}
           mode={mode}
           isReady={isReady}
+          onChangeCity={handleSelectCity}
           onChangeMode={handleChangeMode}
           onExploreMap={() => {
             setShowWelcome(false);
@@ -721,16 +808,21 @@ export function App() {
             <div className="flex min-w-0 items-center gap-2 lg:w-[412px] lg:shrink-0">
               <div className="min-w-0 flex-1">
                 <SearchBar
-                  city={ACTIVE_CITY}
+                  city={activeCity}
                   streets={bundle?.data.streets ?? []}
                   districts={bundle?.data.basemap.districts ?? []}
                   disabled={!isReady}
                   mobileTrailing={
                     <MapStylePicker variant="inline" value={mapStyle} onChange={setMapStyle} />
                   }
+                  onChangeCity={handleSelectCity}
                   onSelectLocation={handleSelectLocation}
                   onOpenWelcome={() => setShowWelcome(true)}
                 />
+              </div>
+
+              <div className="hidden shrink-0 md:block lg:hidden">
+                <CitySwitcher city={activeCity} onChange={handleSelectCity} variant="compact" />
               </div>
 
               <button
@@ -809,6 +901,7 @@ export function App() {
           </div>
 
             <div className="pointer-events-auto hidden shrink-0 items-center gap-2 lg:flex">
+              <CitySwitcher city={activeCity} onChange={handleSelectCity} variant="compact" />
               <button
                 type="button"
                 disabled={!isReady}
@@ -860,7 +953,7 @@ export function App() {
                     title={originLabel}
                     className="min-w-0 truncate text-sm font-semibold leading-snug text-[var(--color-text-strong)]"
                   >
-                    {originLabel || ACTIVE_CITY.name}
+                    {originLabel || activeCity.name}
                   </p>
                 </div>
                 <button
@@ -1058,12 +1151,15 @@ export function App() {
             </button>
           </div>
           <div className="mt-2 hidden flex-wrap gap-1.5 md:flex">
-            {QUICK_PRESETS.map((preset) => (
+            {quickPresets.map((preset, idx) => (
               <button
-                key={preset.id}
+                key={`${activeCity.id}-${preset.id}`}
                 type="button"
                 onClick={() => handleSelectLocation(preset.lon, preset.lat, preset.name)}
-                className="pressable min-h-[34px] rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] px-3 text-[0.8125rem] font-medium text-[var(--color-text-strong)] hover:bg-[var(--color-surface-hover)]"
+                style={citySwitchTick > 0 ? { animationDelay: `${idx * 26}ms` } : undefined}
+                className={`pressable min-h-[34px] rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] px-3 text-[0.8125rem] font-medium text-[var(--color-text-strong)] hover:bg-[var(--color-surface-hover)] ${
+                  citySwitchTick > 0 ? 'animate-city-chip' : ''
+                }`}
               >
                 {preset.shortLabel}
               </button>
@@ -1109,7 +1205,7 @@ export function App() {
           className="map-chrome-layer from-bottom fixed inset-x-0 bottom-0 z-30 md:hidden"
         >
           <MobileSheet
-          originLabel={originLabel || ACTIVE_CITY.name}
+          originLabel={originLabel || activeCity.name}
           mode={mode}
           viewMode={viewMode}
           catA={catA}
@@ -1152,7 +1248,7 @@ export function App() {
             if (route) mapRef.current?.flyToRoute(route);
             else mapRef.current?.flyToCity();
           }}
-          aria-label={route ? 'Dopasuj widok do zasięgu' : 'Wróć do centrum Bydgoszczy'}
+          aria-label={route ? 'Dopasuj widok do zasięgu' : `Wróć do centrum ${activeCity.genitive}`}
           className="surface-floating pressable pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full text-[var(--color-text-strong)] disabled:opacity-40 md:hidden"
         >
           {route ? (
@@ -1218,8 +1314,8 @@ export function App() {
                 haptic('tap');
                 mapRef.current?.flyToCity();
               }}
-              aria-label="Pokaż całą Bydgoszcz"
-              title="Cała Bydgoszcz (0)"
+              aria-label={`Pokaż całe miasto ${activeCity.name}`}
+              title={`${activeCity.name} (0)`}
               className="pressable flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--color-text-strong)] hover:bg-[var(--color-surface-hover)] disabled:opacity-40"
             >
               <Compass className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />

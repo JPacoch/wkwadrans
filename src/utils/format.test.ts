@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILD_INFO } from '../config/buildInfo';
 import { CATEGORY_MAP } from '../config/categories';
+import { CITIES_LIST, cityPathname, parseCityFromPathname } from '../config/city';
 import {
   buildExportFilename,
   foldPolish,
@@ -99,5 +100,16 @@ describe('format utilities', () => {
       expect(BUILD_INFO.commitShort).toBe('dev');
       expect(BUILD_INFO.commitUrl).toBe(BUILD_INFO.repoUrl);
     }
+  });
+
+  it('resolves clean Polish city routes and defaults / to Bydgoszcz', () => {
+    expect(parseCityFromPathname('/')).toBe('bydgoszcz');
+    expect(parseCityFromPathname('/bydgoszcz')).toBe('bydgoszcz');
+    expect(parseCityFromPathname('/warszawa')).toBe('warszawa');
+    expect(parseCityFromPathname('/trojmiasto/')).toBe('trojmiasto');
+    expect(parseCityFromPathname('/unknown-city')).toBe('bydgoszcz');
+    expect(cityPathname('bydgoszcz')).toBe('/');
+    expect(cityPathname('krakow')).toBe('/krakow');
+    expect(CITIES_LIST).toHaveLength(10);
   });
 });

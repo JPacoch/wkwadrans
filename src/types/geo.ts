@@ -1,5 +1,17 @@
 export type TravelMode = 'walk' | 'bike';
 
+export type CityId =
+  | 'bydgoszcz'
+  | 'warszawa'
+  | 'krakow'
+  | 'wroclaw'
+  | 'poznan'
+  | 'trojmiasto'
+  | 'lodz'
+  | 'szczecin'
+  | 'lublin'
+  | 'bialystok';
+
 export type CategoryId =
   | 'coffee'
   | 'bakery'
@@ -124,6 +136,8 @@ export interface RenderGraph {
   bgFrom: Int32Array;
   bgTo: Int32Array;
   bgClass: Uint8Array;
+  /** End index in bgFrom/bgTo for roadClass 0, 1, 2, 3 (sorted ascending for O(1) LOD skip) */
+  bgClassOffsets: [number, number, number, number];
 }
 
 export interface ProjectedPoiData {
@@ -160,7 +174,7 @@ export interface LoadedCityData {
   basemap: ProjectedBasemap;
   pois: ProjectedPoiData;
   streets: StreetRecord[];
-  renderGraphs: Record<TravelMode, RenderGraph>;
+  renderGraphs: Partial<Record<TravelMode, RenderGraph>>;
 }
 
 export interface MetricBBox {
@@ -212,17 +226,23 @@ export interface RouteError {
 }
 
 export interface CityConfig {
-  id: string;
+  id: CityId;
   name: string;
+  locative: string;
+  genitive: string;
   slug: string;
   appTitle: string;
   appSlug: string;
   centerLon: number;
   centerLat: number;
+  mobileFocus: { lon: number; lat: number; spanMeters: number };
   bbox: [west: number, south: number, east: number, north: number];
   dataBaseUrl: string;
   maxSnapDistanceMeters: number;
   maxSeconds: number;
+  placeholder: string;
+  presets: readonly OriginPreset[];
+  majorDistricts: readonly string[];
 }
 
 export interface OriginPreset {
