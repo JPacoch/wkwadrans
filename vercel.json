@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "git fetch --tags --quiet 2>/dev/null || true && bun run build",
-  "outputDirectory": "dist",
+  "installCommand": "cd apps/web && bun install --frozen-lockfile",
+  "buildCommand": "git fetch --tags --quiet 2>/dev/null || true && cd apps/web && bun run build",
+  "outputDirectory": "apps/web/dist",
   "cleanUrls": true,
   "rewrites": [
     {

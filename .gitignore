@@ -15,7 +15,7 @@ __pycache__/
 *.py[cod]
 *.so
 *.pyd
-scripts/.cache/
+**/scripts/.cache/
 *.osm.pbf
 .pytest_cache/
 .ruff_cache/

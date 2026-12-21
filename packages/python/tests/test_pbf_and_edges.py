@@ -9,7 +9,7 @@ from shapely.geometry import LineString, Point, Polygon
 import wkwadrans as wk
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-PBF_PATH = REPO_ROOT / "scripts" / ".cache" / "kujawsko-pomorskie-latest.osm.pbf"
+PBF_PATH = REPO_ROOT / "apps" / "web" / "scripts" / ".cache" / "kujawsko-pomorskie-latest.osm.pbf"
 
 
 def test_from_edges_urban_planning_bridge_scenario(tmp_path: Path) -> None:

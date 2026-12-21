@@ -1,42 +1,78 @@
-# Współpraca przy projekcie „w kwadrans”
+# Contributing to w kwadrans
 
-Dziękujemy za zainteresowanie projektem! Każda pomoc - od zgłoszenia błędu, przez pomysł na ulepszenie, aż po gotowy Pull Request - jest mile widziana.
+Thank you for your interest in contributing! This repository is a monorepo containing the Polish 15-minute city web app, the shared Rust routing core, and the Python GIS library.
 
-## Jak możesz pomóc?
+## Repository Layout
 
-- **Zgłaszanie błędów:** jeśli coś nie działa tak, jak powinno, otwórz zgłoszenie przez szablon [Zgłoszenie błędu](.github/ISSUE_TEMPLATE/bug_report.md).
-- **Pomysły na funkcje i kolejne miasta:** opisz swój pomysł w zakładce [Issues](.github/ISSUE_TEMPLATE/feature_request.md).
-- **Poprawki i nowe funkcje w kodzie:** utwórz fork repozytorium, wprowadź zmiany na osobnej gałęzi i otwórz Pull Request.
+- `apps/web/` — 10-city Polish web application (Vite, React 19, TypeScript, Tailwind CSS, Canvas 2D)
+- `crates/wkwadrans-core/` — Shared Rust routing engine, `WKWG` binary codec, and native `.osm.pbf` builder
+- `packages/python/` — Python GIS package (`wkwadrans`, PyO3 + `maturin` + GeoPandas)
+- `docs/` — Shared format and architecture documentation
 
-## Uruchomienie lokalne
+---
 
-Projekt korzysta z [Bun](https://bun.sh/) (aplikacja webowa) oraz [uv](https://docs.astral.sh/uv/) (skrypt odświeżający dane OpenStreetMap).
+## Local Development & Testing
+
+### 1. Web App (`apps/web/`)
+
+Requires [Bun](https://bun.sh/).
 
 ```bash
-# 1. Instalacja zależności
+cd apps/web
 bun install
-
-# 2. Uruchomienie serwera deweloperskiego
-bun run dev
-
-# 3. Testy i sprawdzenie typów przed wysłaniem zmian
-bun run test
-bun run build
+bun run dev          # Local dev server
+bun run typecheck    # TypeScript check
+bun run test         # Vitest suite (includes all 10 cities)
+bun run build        # Production bundle
 ```
 
-Jeśli chcesz wygenerować na nowo dane mapy Bydgoszczy z OpenStreetMap:
+To rebuild OpenStreetMap city datasets (requires [uv](https://docs.astral.sh/uv/)):
 
 ```bash
-bun run data:build
+cd apps/web
+uv run scripts/build_data.py --city bydgoszcz
 ```
 
-## Wdrożenia i wydania
+### 2. Rust Core (`crates/wkwadrans-core/`)
 
-- Aplikacja jest wdrażana automatycznie na **Vercel** (konfiguracja w `vercel.json`).
-- Nowe wydania na GitHubie tworzą się automatycznie po wypchnięciu taga w formacie `vX.Y.Z` (np. `git tag v1.0.0 && git push origin v1.0.0`). Numer wydania i hash commita wyświetlają się automatycznie w stopce aplikacji.
+Requires a stable Rust toolchain (`rustup`).
 
-## Zasady
+```bash
+cargo test --manifest-path crates/wkwadrans-core/Cargo.toml --release
+```
 
-- Pisz zwięzłe, czytelne commity.
-- Dbaj o to, by wszystkie teksty widoczne dla użytkownika były w naturalnym języku polskim.
-- Przed otwarciem Pull Requesta upewnij się, że `bun run test` i `bun run build` przechodzą bez błędów.
+### 3. Python Package (`packages/python/`)
+
+Requires Rust + [uv](https://docs.astral.sh/uv/).
+
+```bash
+cd packages/python
+uv sync --extra dev --no-install-project
+uv run --no-sync maturin develop --release
+uv run --no-sync pytest -v
+```
+
+*(From the repository root you can also run `uv run --directory packages/python --no-sync pytest -v`.)*
+
+---
+
+## Versioning & Release Tags
+
+Because multiple products share one repository, each product uses its own Git tag prefix so releases never collide:
+
+| Component | Tag Pattern | Triggered Automation |
+| :--- | :--- | :--- |
+| **Web App** | `vX.Y.Z` (e.g. `v0.2.0`) | `.github/workflows/release.yml` + Vercel production deploy & footer version |
+| **Python Package** | `py-vX.Y.Z` (e.g. `py-v0.1.0`) | `.github/workflows/publish-python.yml` (Linux/macOS/Windows wheels + sdist → PyPI & GitHub Release) |
+| **Rust Core** *(future)* | `core-vX.Y.Z` | crates.io release |
+| **QGIS Plugin** *(future)* | `qgis-vX.Y.Z` | QGIS Plugin zip package & GitHub Release |
+| **R Package** *(future)* | `r-vX.Y.Z` | r-universe / CRAN release |
+
+---
+
+## Guidelines
+
+- **Web App UI copy (`apps/web/`):** all user-facing text must be written in natural, idiomatic Polish.
+- **SDK / Libraries (`crates/`, `packages/`):** public APIs, docstrings, and documentation are in English.
+- Run the relevant test suites (`bun run test && bun run build`, `cargo test`, `pytest`) before opening a Pull Request.
+- Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).

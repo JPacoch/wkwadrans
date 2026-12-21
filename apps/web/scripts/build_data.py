@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-"""Offline OpenStreetMap data pipeline for Bydgoszcz 15'.
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#     "httpx>=0.28.1",
+#     "osmium>=4.0.2",
+#     "shapely>=2.0.7",
+# ]
+# ///
+"""Offline OpenStreetMap data pipeline for the w kwadrans web app (10 Polish cities).
 
-Downloads Geofabrik's kujawsko-pomorskie-latest.osm.pbf (cached locally under
-scripts/.cache/) and builds optimized static JSON assets in public/data/:
-  - graph-walk.json
-  - graph-bike.json
+Downloads regional Geofabrik .osm.pbf files (cached under apps/web/scripts/.cache/)
+and outputs compact binary CSR graphs and static JSON assets to apps/web/public/data/<city>/:
+  - graph-walk.bin.gz
+  - graph-bike.bin.gz
   - pois.json
   - basemap.json
+  - streets.json
 
-Usage:
-  uv run scripts/build_data.py
-  uv run scripts/build_data.py --download-only
-  uv run scripts/build_data.py --skip-download
-  uv run scripts/build_data.py --refresh
+Usage (from apps/web/):
+  uv run scripts/build_data.py --city bydgoszcz
+  uv run scripts/build_data.py --city all
+  uv run scripts/build_data.py --city warszawa --skip-download
 """
 
 from __future__ import annotations

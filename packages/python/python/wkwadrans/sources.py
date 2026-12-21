@@ -172,9 +172,10 @@ def load(path: str | Path, *, name: str | None = None) -> Network:
 def _find_repo_city_dir(city_slug: str) -> Path | None:
     here = Path(__file__).resolve()
     for parent in here.parents:
-        candidate = parent / "public" / "data" / city_slug
-        if (candidate / "graph-walk.bin.gz").exists():
-            return candidate
+        for rel in (("apps", "web", "public", "data"), ("public", "data")):
+            candidate = parent.joinpath(*rel, city_slug)
+            if (candidate / "graph-walk.bin.gz").exists():
+                return candidate
     return None
 
 

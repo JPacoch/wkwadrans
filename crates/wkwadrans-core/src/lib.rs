@@ -31,7 +31,7 @@ mod tests {
 
     fn repo_data_dir(city: &str) -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../public/data")
+            .join("../../apps/web/public/data")
             .join(city)
     }
 
@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn parses_real_osm_pbf_into_graph_and_pois() {
         let pbf_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../scripts/.cache/kujawsko-pomorskie-latest.osm.pbf");
+            .join("../../apps/web/scripts/.cache/kujawsko-pomorskie-latest.osm.pbf");
         if !pbf_path.exists() {
             return;
         }

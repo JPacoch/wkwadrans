@@ -10,7 +10,7 @@ from shapely.geometry import Point
 import wkwadrans as wk
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DATA_ROOT = REPO_ROOT / "public" / "data"
+DATA_ROOT = REPO_ROOT / "apps" / "web" / "public" / "data"
 
 
 def test_load_city_bydgoszcz_and_single_reach() -> None:

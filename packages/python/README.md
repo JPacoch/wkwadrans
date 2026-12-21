@@ -2,6 +2,16 @@
 
 Fast 15-minute city street-network routing, multi-ring isochrones, and parallel accessibility scoring powered by Rust (`wkwadrans-core`) with a native GeoPandas API.
 
+## Installation
+
+```bash
+pip install wkwadrans
+# or with uv
+uv add wkwadrans
+```
+
+Prebuilt binary wheels (`abi3`, Python 3.10+) are distributed for Linux, macOS, and Windows — no Rust compiler needed.
+
 ## Key Capabilities
 
 - **Works anywhere in the world:**
