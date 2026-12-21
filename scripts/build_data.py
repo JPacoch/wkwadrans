@@ -18,9 +18,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import array
 import gzip
 import json
 import math
+import struct
 import sys
 import time
 from collections import defaultdict, deque
@@ -31,7 +33,7 @@ from typing import Any
 import httpx
 import osmium
 import osmium.geom
-from shapely import clip_by_rect, wkb
+from shapely import STRtree, clip_by_rect, unary_union, wkb
 from shapely.geometry import (
     GeometryCollection,
     LineString,
@@ -39,8 +41,10 @@ from shapely.geometry import (
     MultiPolygon,
     Point,
     Polygon,
+    box,
 )
 from shapely.geometry.base import BaseGeometry
+from shapely.ops import polygonize
 
 # ---------------------------------------------------------------------------
 # City configuration (cleanly extensible for additional cities later)
@@ -57,40 +61,10 @@ class CityConfig:
     east: float
     pbf_url: str
     pbf_filename: str
+    curated_districts: tuple[tuple[str, float, float], ...] = ()
 
 
-BYDGOSZCZ = CityConfig(
-    slug="bydgoszcz",
-    name="Bydgoszcz",
-    south=53.065,
-    west=17.900,
-    north=53.195,
-    east=18.210,
-    pbf_url="https://download.geofabrik.de/europe/poland/kujawsko-pomorskie-latest.osm.pbf",
-    pbf_filename="kujawsko-pomorskie-latest.osm.pbf",
-)
-
-ROOT = Path(__file__).resolve().parent.parent
-CACHE_DIR = ROOT / "scripts" / ".cache"
-OUT_DIR = ROOT / "public" / "data"
-
-WALK_SPEED_MPS = 4.8 / 3.6  # 1.3333 m/s
-BIKE_SPEED_MPS = 15.0 / 3.6  # 4.1667 m/s
-
-CATEGORIES = [
-    "coffee",
-    "bakery",
-    "restaurant",
-    "transit",
-    "parks",
-    "grocery",
-    "pharmacy",
-    "playground",
-]
-CAT_INDEX = {c: i for i, c in enumerate(CATEGORIES)}
-
-# Fallback official Bydgoszcz osiedla in case OSM lacks a label centroid
-CURATED_DISTRICTS: list[tuple[str, float, float]] = [
+BYDGOSZCZ_CURATED_DISTRICTS: tuple[tuple[str, float, float], ...] = (
     ("Stare Miasto", 18.0005, 53.1220),
     ("Śródmieście", 18.0060, 53.1295),
     ("Bocianowo", 18.0030, 53.1365),
@@ -132,7 +106,136 @@ CURATED_DISTRICTS: list[tuple[str, float, float]] = [
     ("Eskulapa", 18.1290, 53.1675),
     ("Mariampol", 18.1735, 53.1765),
     ("Łęgnowo", 18.1080, 53.0955),
+)
+
+
+def _geofabrik(region: str) -> tuple[str, str]:
+    fname = f"{region}-latest.osm.pbf"
+    return f"https://download.geofabrik.de/europe/poland/{fname}", fname
+
+
+CITIES: dict[str, CityConfig] = {
+    "bydgoszcz": CityConfig(
+        slug="bydgoszcz",
+        name="Bydgoszcz",
+        south=53.065,
+        west=17.900,
+        north=53.195,
+        east=18.210,
+        pbf_url=_geofabrik("kujawsko-pomorskie")[0],
+        pbf_filename=_geofabrik("kujawsko-pomorskie")[1],
+        curated_districts=BYDGOSZCZ_CURATED_DISTRICTS,
+    ),
+    "warszawa": CityConfig(
+        slug="warszawa",
+        name="Warszawa",
+        south=52.100,
+        west=20.855,
+        north=52.365,
+        east=21.255,
+        pbf_url=_geofabrik("mazowieckie")[0],
+        pbf_filename=_geofabrik("mazowieckie")[1],
+    ),
+    "krakow": CityConfig(
+        slug="krakow",
+        name="Kraków",
+        south=49.975,
+        west=19.800,
+        north=50.125,
+        east=20.175,
+        pbf_url=_geofabrik("malopolskie")[0],
+        pbf_filename=_geofabrik("malopolskie")[1],
+    ),
+    "wroclaw": CityConfig(
+        slug="wroclaw",
+        name="Wrocław",
+        south=51.045,
+        west=16.840,
+        north=51.195,
+        east=17.170,
+        pbf_url=_geofabrik("dolnoslaskie")[0],
+        pbf_filename=_geofabrik("dolnoslaskie")[1],
+    ),
+    "poznan": CityConfig(
+        slug="poznan",
+        name="Poznań",
+        south=52.315,
+        west=16.790,
+        north=52.495,
+        east=17.070,
+        pbf_url=_geofabrik("wielkopolskie")[0],
+        pbf_filename=_geofabrik("wielkopolskie")[1],
+    ),
+    "trojmiasto": CityConfig(
+        slug="trojmiasto",
+        name="Trójmiasto",
+        south=54.295,
+        west=18.420,
+        north=54.580,
+        east=18.780,
+        pbf_url=_geofabrik("pomorskie")[0],
+        pbf_filename=_geofabrik("pomorskie")[1],
+    ),
+    "lodz": CityConfig(
+        slug="lodz",
+        name="Łódź",
+        south=51.690,
+        west=19.335,
+        north=51.855,
+        east=19.625,
+        pbf_url=_geofabrik("lodzkie")[0],
+        pbf_filename=_geofabrik("lodzkie")[1],
+    ),
+    "szczecin": CityConfig(
+        slug="szczecin",
+        name="Szczecin",
+        south=53.360,
+        west=14.440,
+        north=53.505,
+        east=14.745,
+        pbf_url=_geofabrik("zachodniopomorskie")[0],
+        pbf_filename=_geofabrik("zachodniopomorskie")[1],
+    ),
+    "lublin": CityConfig(
+        slug="lublin",
+        name="Lublin",
+        south=51.180,
+        west=22.460,
+        north=51.295,
+        east=22.665,
+        pbf_url=_geofabrik("lubelskie")[0],
+        pbf_filename=_geofabrik("lubelskie")[1],
+    ),
+    "bialystok": CityConfig(
+        slug="bialystok",
+        name="Białystok",
+        south=53.075,
+        west=23.065,
+        north=53.185,
+        east=23.255,
+        pbf_url=_geofabrik("podlaskie")[0],
+        pbf_filename=_geofabrik("podlaskie")[1],
+    ),
+}
+
+ROOT = Path(__file__).resolve().parent.parent
+CACHE_DIR = ROOT / "scripts" / ".cache"
+OUT_DIR = ROOT / "public" / "data"
+
+WALK_SPEED_MPS = 4.8 / 3.6  # 1.3333 m/s
+BIKE_SPEED_MPS = 15.0 / 3.6  # 4.1667 m/s
+
+CATEGORIES = [
+    "coffee",
+    "bakery",
+    "restaurant",
+    "transit",
+    "parks",
+    "grocery",
+    "pharmacy",
+    "playground",
 ]
+CAT_INDEX = {c: i for i, c in enumerate(CATEGORIES)}
 
 # ---------------------------------------------------------------------------
 # Fast local metric helpers
@@ -584,6 +687,7 @@ class BydgoszczHandler(osmium.SimpleHandler):
         self.entrances: list[tuple[float, float]] = []
         self.water_polys: list[BaseGeometry] = []
         self.water_lines: list[BaseGeometry] = []
+        self.coastline_ways: list[list[tuple[float, float]]] = []
         self.park_basemap_polys: list[BaseGeometry] = []
         self.districts: dict[str, tuple[float, float, int]] = {}  # name -> (lon, lat, priority)
         self.street_samples: dict[str, list[tuple[float, float]]] = defaultdict(list)
@@ -670,20 +774,30 @@ class BydgoszczHandler(osmium.SimpleHandler):
         has_hw = "highway" in w.tags
         has_ww = "waterway" in w.tags
         has_pt = w.tags.get("public_transport") == "platform"
-        if not (has_hw or has_ww or has_pt):
+        has_coast = w.tags.get("natural") == "coastline"
+        if not (has_hw or has_ww or has_pt or has_coast):
             return
 
         coords: list[tuple[int, float, float]] = []
         any_in = False
+        any_in_coast = False
+        c_w, c_e = self.pad_w - 0.08, self.pad_e + 0.08
+        c_s, c_n = self.pad_s - 0.08, self.pad_n + 0.08
         for nr in w.nodes:
             if not nr.location.valid():
                 continue
             lon, lat = nr.location.lon, nr.location.lat
             if not any_in and self._in_pad(lon, lat):
                 any_in = True
+            if has_coast and not any_in_coast and c_w <= lon <= c_e and c_s <= lat <= c_n:
+                any_in_coast = True
             coords.append((nr.ref, lon, lat))
 
-        if not any_in or len(coords) < 2:
+        if len(coords) < 2:
+            return
+        if has_coast and any_in_coast:
+            self.coastline_ways.append([(lon, lat) for _, lon, lat in coords])
+        if not any_in:
             return
 
         tags = {t.k: t.v for t in w.tags}
@@ -707,7 +821,7 @@ class BydgoszczHandler(osmium.SimpleHandler):
                 # OSM continuity fix (Bydgoszcz, ul. Żeglarska -> ul. Unii Lubelskiej under the Brda railway bridges):
                 # way 301667988 is tagged foot=no + sidewalk:both=separate, leaving a ~54 m gap between the
                 # southern railway bridge exit (3057574449) and the start of both sidewalks (2281222901, 415030442).
-                if w.id == 301667988 and ws is None:
+                if self.city.slug == "bydgoszcz" and w.id == 301667988 and ws is None:
                     bridge_ids = {3057574449, 2281222901, 4383017563, 4383017564, 415030442}
                     patch_pts = [pt for pt in coords if pt[0] in bridge_ids]
                     if len(patch_pts) >= 2:
@@ -1538,22 +1652,93 @@ def simplify_lines(
     return out
 
 
+def extract_sea_polygons(
+    coastline_ways: list[list[tuple[float, float]]],
+    pad_w: float,
+    pad_s: float,
+    pad_e: float,
+    pad_n: float,
+) -> list[Polygon]:
+    """Reconstruct sea/bay water polygons inside the padded bbox from OSM natural=coastline ways.
+
+    OSM coastline convention: land is on the LEFT of the way direction, sea is on the RIGHT.
+    """
+    if not coastline_ways:
+        return []
+    bbox = box(pad_w, pad_s, pad_e, pad_n)
+    lines: list[BaseGeometry] = [bbox.boundary]
+    for pts in coastline_ways:
+        if len(pts) >= 2:
+            clipped = clip_by_rect(LineString(pts), pad_w, pad_s, pad_e, pad_n)
+            if not clipped.is_empty:
+                lines.append(clipped)
+    if len(lines) <= 1:
+        return []
+
+    noded = unary_union(lines)
+    faces = [p for p in polygonize(noded) if not p.is_empty and p.area > 1e-10]
+    if not faces:
+        return []
+
+    tree = STRtree(faces)
+    scores = [0.0] * len(faces)
+    eps = 0.00004  # ~3-4 m perpendicular offset
+    for pts in coastline_ways:
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            mx = (x0 + x1) * 0.5
+            my = (y0 + y1) * 0.5
+            if not (pad_w < mx < pad_e and pad_s < my < pad_n):
+                continue
+            dx = x1 - x0
+            dy = y1 - y0
+            seg_len = math.hypot(dx, dy)
+            if seg_len < 1e-8:
+                continue
+            nx = (dy / seg_len) * eps
+            ny = (-dx / seg_len) * eps
+            p_sea = Point(mx + nx, my + ny)
+            for idx in tree.query(p_sea):
+                if faces[idx].contains(p_sea):
+                    scores[idx] += seg_len
+                    break
+            p_land = Point(mx - nx, my - ny)
+            for idx in tree.query(p_land):
+                if faces[idx].contains(p_land):
+                    scores[idx] -= seg_len
+                    break
+
+    return [faces[i] for i, sc in enumerate(scores) if sc > 0.0]
+
+
 def build_basemap(
     handler: BydgoszczHandler,
     proj: LocalProj,
     city: CityConfig,
 ) -> dict[str, Any]:
-    water = simplify_polys(handler.water_polys, proj, tol_deg=0.00004, min_area_m2=180.0, min_hole_m2=120.0)
-    water_lines = simplify_lines(handler.water_lines, proj, tol_deg=0.00004, min_len_m=40.0)
+    large = (city.east - city.west) > 0.32 or (city.north - city.south) > 0.22
+    w_tol = 0.00006 if large else 0.00004
+    p_tol = 0.00008 if large else 0.00006
+    sea_polys = extract_sea_polygons(
+        handler.coastline_ways, handler.pad_w, handler.pad_s, handler.pad_e, handler.pad_n
+    )
+    if sea_polys:
+        print(f"[basemap] reconstructed {len(sea_polys)} sea/bay polygon(s) from coastline")
+    water = simplify_polys(
+        handler.water_polys + sea_polys,
+        proj,
+        tol_deg=w_tol,
+        min_area_m2=260.0 if large else 180.0,
+        min_hole_m2=180.0 if large else 120.0,
+    )
+    water_lines = simplify_lines(handler.water_lines, proj, tol_deg=w_tol, min_len_m=60.0 if large else 40.0)
     parks = simplify_polys(
-        handler.park_basemap_polys, proj, tol_deg=0.00006, min_area_m2=600.0, min_hole_m2=400.0
+        handler.park_basemap_polys, proj, tol_deg=p_tol, min_area_m2=1000.0 if large else 600.0, min_hole_m2=500.0 if large else 400.0
     )
 
-    # Merge OSM districts with curated Bydgoszcz osiedla
     merged: dict[str, dict[str, Any]] = {}
     for name, (lon, lat, _) in handler.districts.items():
         merged[normalize_name(name)] = {"name": name, "lon": round5(lon), "lat": round5(lat)}
-    for name, lon, lat in CURATED_DISTRICTS:
+    for name, lon, lat in city.curated_districts:
         key = normalize_name(name)
         if key not in merged:
             merged[key] = {"name": name, "lon": round5(lon), "lat": round5(lat)}
@@ -1573,31 +1758,97 @@ def build_basemap(
     }
 
 
+def _pad4(n: int) -> bytes:
+    rem = n & 3
+    return b"\x00" * ((4 - rem) & 3)
+
+
+def write_graph_bin(
+    path: Path,
+    flat_nodes: list[float],
+    edges: list[list[list[Any]]],
+    mode: str,
+) -> None:
+    """Write 4-byte aligned WKWG v1 binary CSR graph for instant zero-JSON parsing in Web Workers."""
+    node_count = len(flat_nodes) // 2
+    edge_count = sum(len(row) for row in edges)
+
+    # Precompute bidirectional edge lookup so the browser never runs O(E log d) flagging
+    nbr_sets = [{e[0] for e in row} for row in edges]
+
+    lon_e5 = array.array("i", (int(round(flat_nodes[i * 2] * 100_000)) for i in range(node_count)))
+    lat_e5 = array.array("i", (int(round(flat_nodes[i * 2 + 1] * 100_000)) for i in range(node_count)))
+
+    head = array.array("i", [0] * (node_count + 1))
+    to = array.array("i", [0] * edge_count)
+    time_deci = array.array("H", [0] * edge_count)
+    edge_class = bytearray(edge_count)
+    edge_flags = bytearray(edge_count)
+
+    cursor = 0
+    for u, row in enumerate(edges):
+        head[u] = cursor
+        for v, dt, cls in row:
+            to[cursor] = v
+            t_d = int(round(dt * 10.0))
+            time_deci[cursor] = 1 if t_d < 1 else (65535 if t_d > 65535 else t_d)
+            edge_class[cursor] = cls & 0xFF
+            edge_flags[cursor] = 1 if u in nbr_sets[v] else 0
+            cursor += 1
+    head[node_count] = cursor
+
+    if sys.byteorder != "little":
+        lon_e5.byteswap()
+        lat_e5.byteswap()
+        head.byteswap()
+        to.byteswap()
+        time_deci.byteswap()
+
+    flags = 1 if mode == "bike" else 0
+    header = struct.pack("<4sIIIII", b"WKWG", 1, node_count, edge_count, flags, 0)
+    time_bytes = time_deci.tobytes()
+    cls_bytes = bytes(edge_class)
+    flg_bytes = bytes(edge_flags)
+
+    raw = b"".join(
+        [
+            header,
+            lon_e5.tobytes(),
+            lat_e5.tobytes(),
+            head.tobytes(),
+            to.tobytes(),
+            time_bytes,
+            _pad4(len(time_bytes)),
+            cls_bytes,
+            _pad4(len(cls_bytes)),
+            flg_bytes,
+            _pad4(len(flg_bytes)),
+        ]
+    )
+    gz_bytes = gzip.compress(raw, compresslevel=9, mtime=0)
+    path.write_bytes(gz_bytes)
+    print(f"[write] {path.name:21s}: {len(raw) / 1024:8.1f} KB raw | {len(gz_bytes) / 1024:7.1f} KB gzip")
+
+
 def write_json_compact(path: Path, payload: Any) -> None:
     raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    path.write_bytes(raw)
-    gz_size = len(gzip.compress(raw, compresslevel=9))
-    print(f"[write] {path.name:18s}: {len(raw) / 1024:8.1f} KB raw | {gz_size / 1024:7.1f} KB gzip")
+    gz_bytes = gzip.compress(raw, compresslevel=9, mtime=0)
+    path.write_bytes(gz_bytes)
+    print(f"[write] {path.name:21s}: {len(raw) / 1024:8.1f} KB raw | {len(gz_bytes) / 1024:7.1f} KB gzip")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Build Bydgoszcz 15' OSM data assets.")
-    parser.add_argument("--refresh", action="store_true", help="Re-download PBF even if cached")
-    parser.add_argument("--download-only", action="store_true", help="Only download PBF and exit")
-    parser.add_argument("--skip-download", action="store_true", help="Require cached PBF without network")
-    args = parser.parse_args()
-
-    city = BYDGOSZCZ
+def build_city(city: CityConfig, refresh: bool, download_only: bool, skip_download: bool) -> None:
     t0 = time.perf_counter()
+    print(f"\n================ {city.name} ({city.slug}) ================")
 
-    if args.skip_download:
+    if skip_download:
         pbf_path = CACHE_DIR / city.pbf_filename
         if not pbf_path.exists():
             print(f"Cached PBF not found: {pbf_path}", file=sys.stderr)
             sys.exit(1)
     else:
-        pbf_path = download_pbf(city, refresh=args.refresh)
-        if args.download_only:
+        pbf_path = download_pbf(city, refresh=refresh)
+        if download_only:
             return
 
     print(f"[parse] Scanning {pbf_path.name} with libosmium (locations + areas)...")
@@ -1624,15 +1875,12 @@ def main() -> None:
     basemap["parkShapes"] = park_shapes
     print(f"[basemap] linked park_shapes={len(park_shapes)}")
 
-    # Compact offline street & square index for instant local address autocomplete
     districts = basemap["districts"]
     streets_out: list[list[Any]] = []
     for name in sorted(handler.street_samples.keys()):
         pts = handler.street_samples[name]
-        # Pick representative median point so long streets stay centered on the corridor
         pts_sorted = sorted(pts, key=lambda p: (p[0], p[1]))
         lon, lat = pts_sorted[len(pts_sorted) // 2]
-        # Snap to nearest district name for readable disambiguation
         best_dist = ""
         best_d = 1e18
         for d in districts:
@@ -1643,20 +1891,47 @@ def main() -> None:
         streets_out.append([name, round5(lon), round5(lat), best_dist])
     print(f"[streets] indexed {len(streets_out)} named streets & squares")
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    write_json_compact(
-        OUT_DIR / "graph-walk.json",
-        {"mode": "walk", "speedKmh": 4.8, "nodes": walk_nodes, "edges": walk_edges},
-    )
-    write_json_compact(
-        OUT_DIR / "graph-bike.json",
-        {"mode": "bike", "speedKmh": 15.0, "nodes": bike_nodes, "edges": bike_edges},
-    )
-    write_json_compact(OUT_DIR / "pois.json", pois_bundle)
-    write_json_compact(OUT_DIR / "basemap.json", basemap)
-    write_json_compact(OUT_DIR / "streets.json", streets_out)
+    city_out = OUT_DIR / city.slug
+    city_out.mkdir(parents=True, exist_ok=True)
+    write_graph_bin(city_out / "graph-walk.bin.gz", walk_nodes, walk_edges, "walk")
+    write_graph_bin(city_out / "graph-bike.bin.gz", bike_nodes, bike_edges, "bike")
+    write_json_compact(city_out / "pois.json", pois_bundle)
+    write_json_compact(city_out / "basemap.json", basemap)
+    write_json_compact(city_out / "streets.json", streets_out)
 
-    print(f"[done] Built all datasets in {time.perf_counter() - t0:.1f}s")
+    print(f"[done] Built {city.slug} in {time.perf_counter() - t0:.1f}s")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build Polish 15-min city OSM data assets.")
+    parser.add_argument(
+        "--city",
+        default="bydgoszcz",
+        help=f"City slug(s), comma-separated or 'all'. Available: {', '.join(CITIES.keys())}",
+    )
+    parser.add_argument("--refresh", action="store_true", help="Re-download PBF even if cached")
+    parser.add_argument("--download-only", action="store_true", help="Only download PBF and exit")
+    parser.add_argument("--skip-download", action="store_true", help="Require cached PBF without network")
+    args = parser.parse_args()
+
+    if args.city.strip().lower() == "all":
+        selected = list(CITIES.values())
+    else:
+        slugs = [s.strip().lower() for s in args.city.split(",") if s.strip()]
+        selected = []
+        for s in slugs:
+            if s not in CITIES:
+                print(f"Unknown city '{s}'. Available: {', '.join(CITIES.keys())}", file=sys.stderr)
+                sys.exit(1)
+            selected.append(CITIES[s])
+
+    for city in selected:
+        build_city(
+            city,
+            refresh=args.refresh,
+            download_only=args.download_only,
+            skip_download=args.skip_download,
+        )
 
 
 if __name__ == "__main__":
