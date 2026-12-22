@@ -1,6 +1,6 @@
 # Contributing to w kwadrans
 
-Thank you for your interest in contributing! This repository is a monorepo containing the Polish 15-minute city web app, the shared Rust routing core, and the Python and R GIS libraries.
+Thank you for your interest in contributing! This repository is a monorepo containing the Polish 15-minute city web app, the shared Rust routing core, the Python and R GIS libraries, and the QGIS plugin.
 
 ## Repository Layout
 
@@ -8,6 +8,7 @@ Thank you for your interest in contributing! This repository is a monorepo conta
 - `crates/wkwadrans-core/` - Shared Rust routing engine, `WKWG` binary codec, and native `.osm.pbf` builder
 - `packages/python/` - Python GIS package (`wkwadrans`, PyO3 + `maturin` + GeoPandas)
 - `packages/r/` - R GIS package (`wkwadrans`, `extendr` + `sf`, live on [r-universe](https://jpacoch.r-universe.dev/wkwadrans), CRAN-ready)
+- `packages/qgis/` - QGIS 3.28+ & 4.0+ Plugin & Processing Provider (hybrid pure-Python WKWG + Rust accelerator)
 - `docs/` - Shared format and architecture documentation
 
 ---
@@ -67,6 +68,16 @@ R CMD build --no-manual packages/r
 R CMD check --as-cran --no-manual wkwadrans_*.tar.gz
 ```
 
+### 5. QGIS Plugin (`packages/qgis/`)
+
+```bash
+# Run pure-Python engine & Rust parity tests
+uv run --directory packages/python --no-sync pytest ../qgis/tests/test_engine_and_parity.py -v
+
+# Build clean QGIS plugin ZIP archive
+python3 packages/qgis/scripts/package_plugin.py
+```
+
 ---
 
 ## Versioning & Release Tags
@@ -78,7 +89,7 @@ Because multiple products share one repository, each product uses its own Git ta
 | **Web App** | `vX.Y.Z` (e.g. `v0.2.0`) | `.github/workflows/release.yml` + Vercel production deploy & footer version |
 | **Python Package** | `py-vX.Y.Z` (e.g. `py-v0.1.0`) | `.github/workflows/publish-python.yml` (Linux/macOS/Windows wheels + sdist → PyPI & GitHub Release) |
 | **Rust Core** *(future)* | `core-vX.Y.Z` | crates.io release |
-| **QGIS Plugin** *(future)* | `qgis-vX.Y.Z` | QGIS Plugin zip package & GitHub Release |
+| **QGIS Plugin** | `qgis-vX.Y.Z` (e.g. `qgis-v0.1.0`) | `.github/workflows/release-qgis.yml` (headless QGIS LTR tests + `wkwadrans_qgis-*.zip` -> GitHub Release) |
 | **R Package** | `r-vX.Y.Z` (e.g. `r-v0.1.0`) | `.github/workflows/release-r.yml` (Linux/macOS/Windows `--as-cran` check + offline CRAN tarball -> GitHub Release; binaries built automatically by [r-universe](https://jpacoch.r-universe.dev/wkwadrans)) |
 
 ---

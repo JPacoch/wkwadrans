@@ -1,0 +1,23 @@
+[general]
+name=w kwadrans
+qgisMinimumVersion=3.28
+qgisMaximumVersion=4.99
+description=15-minute city street-network accessibility, multi-ring isochrones, parallel POI scoring, and interactive click-on-map reach.
+version=0.1.0
+author=Jakub Pacocha
+email=pacochp@gmail.com
+about=Computes 15-minute walking and cycling street-network reachability, multi-ring buffer and concave-hull isochrones, multi-entrance park and POI accessibility scores, and sparse origin-destination travel-time matrices directly in QGIS. Works anywhere in the world from place names (Nominatim + Overpass), QGIS polygon boundaries, custom street layers for urban-planning scenarios, local .wkw archives, or 10 pre-built Polish city packs. Includes a zero-dependency built-in Python WKWG engine that works immediately after installation and automatically accelerates when the wkwadrans Rust wheel is installed.
+tracker=https://github.com/JPacoch/wkwadrans/issues
+repository=https://github.com/JPacoch/wkwadrans
+homepage=https://wkwadrans.jakubpacocha.com
+hasProcessingProvider=yes
+tags=15-minute city,isochrone,accessibility,routing,openstreetmap,network,walking,cycling,poi,temporal
+category=Analysis
+icon=icon.svg
+experimental=False
+deprecated=False
+changelog=0.1.0:
+    - Initial release with 4 Processing algorithms (15-Minute Reach & Isochrones, Batch Accessibility Scoring, Origin-Destination Travel-Time Matrix, Build Portable Network .wkw)
+    - Interactive Click-on-Map Dock Panel with automatic cartographic styling and QGIS Temporal Controller animation (00:00 -> 15:00)
+    - Hybrid pure-Python WKWG v1 engine + automatic Rust accelerator detection
+    - Full QGIS 3.28+ (Qt5) and QGIS 4.0+ (Qt6) compatibility

@@ -1,0 +1,99 @@
+name: QGIS Plugin Release
+
+on:
+  push:
+    tags:
+      - 'qgis-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing git tag to create a QGIS release for (e.g. qgis-v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify tag version & build plugin ZIP
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Verify tag matches metadata.txt version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          tag_ver="${TAG#qgis-v}"
+          pkg_ver="$(python3 -c 'import configparser; cp=configparser.ConfigParser(); cp.read("packages/qgis/wkwadrans_qgis/metadata.txt"); print(cp["general"]["version"].strip())')"
+          if [ "$tag_ver" != "$pkg_ver" ]; then
+            echo "ERROR: Tag $TAG ($tag_ver) does not match metadata.txt version ($pkg_ver)" >&2
+            exit 1
+          fi
+          echo "Verified QGIS plugin version $pkg_ver for tag $TAG"
+
+      - name: Build deterministic QGIS plugin ZIP
+        run: |
+          python3 packages/qgis/scripts/package_plugin.py --out-dir qgis-dist
+          (cd qgis-dist && sha256sum wkwadrans_qgis-*.zip > SHA256SUMS.txt)
+          ls -lh qgis-dist/
+
+      - name: Upload plugin archive
+        uses: actions/upload-artifact@v6
+        with:
+          name: wkwadrans-qgis-release
+          path: qgis-dist/*
+
+  qgis-headless:
+    name: Headless PyQGIS Tests (QGIS LTR)
+    needs: [verify]
+    runs-on: ubuntu-24.04
+    container:
+      image: qgis/qgis:ltr
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Run headless PyQGIS tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONPATH: /usr/share/qgis/python:/usr/share/qgis/python/plugins
+        run: |
+          python3 -m pytest packages/qgis/tests/test_engine_and_parity.py packages/qgis/tests/test_qgis_headless.py -v
+
+  release:
+    name: Create GitHub Release
+    needs: [verify, qgis-headless]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Download plugin archive
+        uses: actions/download-artifact@v8
+        with:
+          name: wkwadrans-qgis-release
+          path: qgis-dist
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          args=(release create "$TAG" qgis-dist/* --title "QGIS Plugin $TAG" --generate-notes)
+          ver="${TAG#qgis-v}"
+          if [[ "$ver" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh "${args[@]}"

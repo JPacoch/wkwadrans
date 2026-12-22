@@ -1,6 +1,6 @@
 # `WKWG` v1 Binary Street-Graph Format Specification
 
-All components of **w kwadrans** (Web App, Rust core, Python & R SDKs, and future QGIS integration) share the same compact binary Compressed Sparse Row (CSR) street-graph format so city datasets are built once and loaded in milliseconds with zero JSON parsing.
+All components of **w kwadrans** (Web App, Rust core, Python & R SDKs, and QGIS plugin) share the same compact binary Compressed Sparse Row (CSR) street-graph format so city datasets are built once and loaded in milliseconds with zero JSON parsing.
 
 ## File Naming & Compression
 
