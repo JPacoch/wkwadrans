@@ -35,12 +35,6 @@ from ..engine import (
     WkwadransError,
     sample_polygon_ring_perimeter,
 )
-from ..gui.styling import (
-    style_edges_layer,
-    style_isochrones_layer,
-    style_origin_layer,
-    style_pois_layer,
-)
 from ..qt_compat import (
     geom_type_point,
     geom_type_polygon,
@@ -480,6 +474,13 @@ class _LayerStylePostProcessor(QgsProcessingLayerPostProcessorInterface):
     def postProcessLayer(self, layer, context, feedback) -> None:  # noqa: N802
         if layer is None:
             return
+        from ..gui.styling import (
+            style_edges_layer,
+            style_isochrones_layer,
+            style_origin_layer,
+            style_pois_layer,
+        )
+
         if self._kind == "edges":
             style_edges_layer(layer, max_minutes=self._max_minutes, enable_temporal=self._enable_temporal)
         elif self._kind == "isochrones":
