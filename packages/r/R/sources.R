@@ -138,9 +138,11 @@ wk_load <- function(path, name = NULL) {
 #' @export
 #' @examples
 #' \donttest{
-#' net <- wk_load_city("bydgoszcz", modes = "walk")
-#' res <- wk_reach(net, 18.00028, 53.12195)
-#' summary(res)
+#' if (interactive()) {
+#'   net <- wk_load_city("bydgoszcz", modes = "walk")
+#'   res <- wk_reach(net, 18.00028, 53.12195)
+#'   summary(res)
+#' }
 #' }
 wk_load_city <- function(
   city,
@@ -355,9 +357,11 @@ wk_from_boundary <- function(
 #' @export
 #' @examples
 #' \donttest{
-#' net <- wk_from_place("Toruń, Poland", modes = "walk")
-#' res <- wk_reach(net, 18.6042, 53.0102)
-#' summary(res)
+#' if (interactive()) {
+#'   net <- wk_from_place("Torun, Poland", modes = "walk")
+#'   res <- wk_reach(net, 18.6042, 53.0102)
+#'   summary(res)
+#' }
 #' }
 wk_from_place <- function(
   place,

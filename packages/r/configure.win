@@ -1,9 +1,15 @@
 #!/bin/sh
 set -e
 
-if [ -n "$USERPROFILE" ] && [ -d "$USERPROFILE/.cargo/bin" ]; then
-  PATH="$PATH:$USERPROFILE/.cargo/bin"
+if [ -n "$HOME" ] && [ -d "$HOME/.cargo/bin" ]; then
+  PATH="$PATH:$HOME/.cargo/bin"
   export PATH
+elif [ -n "$USERPROFILE" ] && command -v cygpath >/dev/null 2>&1; then
+  CARGO_BIN="$(cygpath -u "$USERPROFILE")/.cargo/bin"
+  if [ -d "$CARGO_BIN" ]; then
+    PATH="$PATH:$CARGO_BIN"
+    export PATH
+  fi
 fi
 
 if ! command -v cargo >/dev/null 2>&1; then

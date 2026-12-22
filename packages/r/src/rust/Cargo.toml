@@ -10,6 +10,6 @@ crate-type = ["staticlib"]
 name = "wkwadrans"
 
 [dependencies]
-extendr-api = "0.8"
+extendr-api = "0.9"
 rayon = "1.12"
 wkwadrans-core = { path = "wkwadrans-core" }

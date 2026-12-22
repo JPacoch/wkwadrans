@@ -17,6 +17,7 @@ $(STATLIB):
 		export CARGO_HOME="$(CARGOTMP)"; \
 		export PATH="$(PATH):$(HOME)/.cargo/bin"; \
 		cargo build --lib --release --offline --manifest-path=./rust/Cargo.toml --target-dir=$(TARGET_DIR) -j 2; \
+		rm -rf ./rust/vendor $(CARGOTMP); \
 	else \
 		export CARGO_HOME="$(CARGOTMP)"; \
 		export PATH="$(PATH):$(HOME)/.cargo/bin"; \

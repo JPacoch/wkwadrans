@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use extendr_api::prelude::*;
+use extendr_api::Result;
 use wkwadrans_core::{
     build_from_pbf, build_graph_from_polylines, build_graph_from_ways, build_pois_from_raw,
     classify_poi_tags, compute_reach, eval_bike_tags, eval_walk_tags, road_class_of,
@@ -296,10 +297,10 @@ fn wk_rs_from_osm_raw(
         let mut raw_pts = Vec::with_capacity(poi_lon.len());
         for i in 0..poi_lon.len() {
             raw_pts.push(RawPointPoi {
-                cat: poi_cat[i].as_str().to_string(),
+                cat: poi_cat[i].as_ref().to_string(),
                 lon: poi_lon[i],
                 lat: poi_lat[i],
-                name: poi_name[i].as_str().to_string(),
+                name: poi_name[i].as_ref().to_string(),
                 kind_rank: poi_kind_rank[i].clamp(0, 3) as u8,
                 is_stop_pos: poi_is_stop_pos[i].is_true(),
             });
@@ -317,8 +318,8 @@ fn wk_rs_from_osm_raw(
                 ring.push((park_ring_lon[k], park_ring_lat[k]));
             }
             raw_parks.push(RawParkRing {
-                name: park_name[i].as_str().to_string(),
-                leisure: park_leisure[i].as_str().to_string(),
+                name: park_name[i].as_ref().to_string(),
+                leisure: park_leisure[i].as_ref().to_string(),
                 ring,
             });
         }
@@ -421,7 +422,7 @@ fn wk_rs_attach_custom_pois(
         let name = if names[i].is_na() {
             String::new()
         } else {
-            names[i].as_str().to_string()
+            names[i].as_ref().to_string()
         };
         entries.push((entity_groups[i].max(0) as u32, lon[i], lat[i], name));
     }
@@ -535,7 +536,7 @@ fn wk_rs_score_points(
         Nullable::NotNull(s) => {
             let mut idxs = Vec::with_capacity(s.len());
             for item in s.iter() {
-                let name = item.as_str();
+                let name: &str = item.as_ref();
                 let idx = net
                     .pois
                     .category_index(name)
@@ -629,7 +630,7 @@ fn strings_to_map(keys: &Strings, vals: &Strings) -> HashMap<String, String> {
     let mut map = HashMap::with_capacity(n);
     for i in 0..n {
         if !keys[i].is_na() && !vals[i].is_na() {
-            map.insert(keys[i].as_str().to_string(), vals[i].as_str().to_string());
+            map.insert(keys[i].as_ref().to_string(), vals[i].as_ref().to_string());
         }
     }
     map

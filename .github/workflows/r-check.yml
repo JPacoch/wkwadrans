@@ -35,11 +35,12 @@ jobs:
     name: R CMD check (${{ matrix.config.os }})
     needs: [sync-check]
     runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         config:
-          - { os: ubuntu-latest, r: 'release', rspm: true, vendor: true }
+          - { os: ubuntu-24.04, r: 'release', rspm: true, vendor: true }
           - { os: macos-latest, r: 'release', rspm: false, vendor: false }
           - { os: windows-latest, r: 'release', rspm: false, vendor: false }
     env:
@@ -83,6 +84,17 @@ jobs:
           working-directory: packages/r
           args: 'c("--no-manual", "--as-cran")'
           error-on: '"warning"'
+
+      - name: Print R CMD check install/check logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          for f in packages/r/check/wkwadrans.Rcheck/00install.out packages/r/check/wkwadrans.Rcheck/00check.log; do
+            if [ -f "$f" ]; then
+              echo "===== $f ====="
+              cat "$f"
+            fi
+          done
 
       - name: Build CRAN source tarball artifact (Linux offline vendored)
         if: matrix.config.vendor

@@ -31,8 +31,10 @@ or \code{\link{wk_from_pbf}}.
 }
 \examples{
 \donttest{
-net <- wk_load_city("bydgoszcz", modes = "walk")
-res <- wk_reach(net, 18.00028, 53.12195)
-summary(res)
+if (interactive()) {
+  net <- wk_load_city("bydgoszcz", modes = "walk")
+  res <- wk_reach(net, 18.00028, 53.12195)
+  summary(res)
+}
 }
 }

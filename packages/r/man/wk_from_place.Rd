@@ -36,8 +36,10 @@ POIs via Overpass API or a local \code{.osm.pbf} file.
 }
 \examples{
 \donttest{
-net <- wk_from_place("Torun, Poland", modes = "walk")
-res <- wk_reach(net, 18.6042, 53.0102)
-summary(res)
+if (interactive()) {
+  net <- wk_from_place("Torun, Poland", modes = "walk")
+  res <- wk_reach(net, 18.6042, 53.0102)
+  summary(res)
+}
 }
 }
