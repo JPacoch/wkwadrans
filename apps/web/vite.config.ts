@@ -73,8 +73,8 @@ function getBuildDefines() {
     (process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : '') ||
     '';
   const gitTag =
-    readGit('git describe --tags --exact-match HEAD') ||
-    readGit('git describe --tags --abbrev=0');
+    readGit('git describe --tags --exact-match --match "v[0-9]*" HEAD') ||
+    readGit('git describe --tags --abbrev=0 --match "v[0-9]*"');
   const rawTag = envTag || gitTag;
   const fallbackVersion = pkg.version ?? '0.2.0';
   const normalizedVersion = (rawTag || fallbackVersion).replace(/^v/i, '');

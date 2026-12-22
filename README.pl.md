@@ -48,9 +48,10 @@ Całość działa w przeglądarce na telefonie i komputerze, bez zakładania kon
 
 W tym samym repozytorium rozwijamy otwarty ekosystem dla specjalistów GIS i urbanistów oparty na wspólnym formacie binarnym [`WKWG`](docs/format-wkwg.md):
 
-- **Pakiet Python (`wkwadrans`)** — [`packages/python/README.md`](packages/python/README.md): izochrony, zasięgi sieciowe, równoległy scoring tysięcy punktów, własne warstwy POI, macierze czasów przejścia i eksport do GeoPackage (`.gpkg`) dla **dowolnego miasta lub pliku SHP/GPKG na świecie**.
+- **Pakiet Python (`wkwadrans` na [PyPI](https://pypi.org/project/wkwadrans/))** — [`packages/python/README.md`](packages/python/README.md): `pip install wkwadrans` — izochrony, zasięgi sieciowe, równoległy scoring tysięcy punktów, własne warstwy POI, macierze czasów przejścia i eksport do GeoPackage (`.gpkg`) dla **dowolnego miasta lub pliku SHP/GPKG na świecie**.
+- **Pakiet R (`wkwadrans` + `sf`)** — [`packages/r/README.md`](packages/r/README.md): symetryczne API dla użytkowników R i `sf` (przygotowane pod r-universe i CRAN).
 - **Rdzeń Rust (`wkwadrans-core`)** — [`crates/wkwadrans-core/README.md`](crates/wkwadrans-core/README.md): szybki silnik trasowania CSR + natywny parser `.osm.pbf`.
-- **Wtyczka QGIS i pakiet R** — w planach na kolejne etapy (współdzielące ten sam silnik i format danych).
+- **Wtyczka QGIS** — kolejny etap (współdzieląca ten sam format `WKWG`).
 
 ---
 

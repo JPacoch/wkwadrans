@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+
+if [ -n "$USERPROFILE" ] && [ -d "$USERPROFILE/.cargo/bin" ]; then
+  PATH="$PATH:$USERPROFILE/.cargo/bin"
+  export PATH
+fi
+
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "ERROR: 'cargo' not found on PATH. Install Rust (https://rustup.rs) to build wkwadrans from source." >&2
+  exit 1
+fi
+
+if ! command -v rustc >/dev/null 2>&1; then
+  echo "ERROR: 'rustc' not found on PATH. Install Rust (https://rustup.rs) to build wkwadrans from source." >&2
+  exit 1
+fi
+
+echo "Found $(rustc --version) and $(cargo --version)"

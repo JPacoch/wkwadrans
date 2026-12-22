@@ -1,0 +1,15 @@
+[package]
+name = "wkwadrans"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+name = "wkwadrans"
+
+[dependencies]
+extendr-api = "0.8"
+rayon = "1.12"
+wkwadrans-core = { path = "wkwadrans-core" }

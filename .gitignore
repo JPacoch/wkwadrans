@@ -24,6 +24,18 @@ __pycache__/
 target/
 **/*.rs.bk
 
+# R package build & CRAN vendor artifacts
+packages/r/src/*.o
+packages/r/src/*.so
+packages/r/src/*.dll
+packages/r/src/.cargo/
+packages/r/src/rust/.cargo/
+packages/r/src/rust/vendor/
+packages/r/src/rust/vendor.tar.xz
+packages/r/src/rust/vendor-config.toml
+*.Rcheck/
+wkwadrans_*.tar.gz
+
 # Tests & coverage
 coverage/
 *.lcov
