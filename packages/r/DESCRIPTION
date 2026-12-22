@@ -2,7 +2,7 @@ Package: wkwadrans
 Title: Fast 15-Minute City Street-Network Accessibility and Isochrones
 Version: 0.1.0
 Authors@R:
-    person("Jakub", "Pacocha", , "jakub@jakubpacocha.com", role = c("aut", "cre"))
+    person("Jakub", "Pacocha", , "pacochp@gmail.com", role = c("aut", "cre"))
 Description: Computes street-network reachability, multi-ring walking and
     cycling isochrones, multi-entrance point-of-interest (POI) accessibility
     scores, and sparse origin-destination travel-time matrices powered by a
