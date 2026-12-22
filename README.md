@@ -8,11 +8,14 @@
   </p>
 
   <p>
-    <a href="https://wkwadrans.vercel.app">
-      <img src="https://img.shields.io/badge/web_app-wkwadrans.vercel.app-1A59D4" alt="Live web app" />
+    <a href="https://wkwadrans.jakubpacocha.com">
+      <img src="https://img.shields.io/badge/web_app-wkwadrans.jakubpacocha.com-1A59D4" alt="Live web app" />
     </a>
     <a href="https://pypi.org/project/wkwadrans/">
       <img src="https://img.shields.io/pypi/v/wkwadrans?label=PyPI&color=1A59D4" alt="PyPI version" />
+    </a>
+    <a href="https://jpacoch.r-universe.dev/wkwadrans">
+      <img src="https://jpacoch.r-universe.dev/badges/wkwadrans" alt="r-universe version" />
     </a>
     <a href="https://github.com/JPacoch/wkwadrans/releases">
       <img src="https://img.shields.io/github/v/release/JPacoch/wkwadrans?display_name=tag&label=release&color=1A59D4" alt="Latest release" />
@@ -31,9 +34,9 @@
 
 | Component | Best for | Status | Location / Link |
 | :--- | :--- | :--- | :--- |
-| **Web App** (*w kwadrans*) | Exploring 10 Polish cities in the browser, comparing POI categories, exporting MP4/GIF | Live | [wkwadrans.vercel.app](https://wkwadrans.vercel.app) · [`apps/web`](apps/web/README.md) |
+| **Web App** (*w kwadrans*) | Exploring 10 Polish cities in the browser, comparing POI categories, exporting MP4/GIF | Live | [wkwadrans.jakubpacocha.com](https://wkwadrans.jakubpacocha.com) · [`apps/web`](apps/web/README.md) |
 | **Python Package (`wkwadrans`)** | GeoPandas workflows for **any place/boundary worldwide**, multi-ring isochrones, parallel batch scoring, OD matrices, QGIS `.gpkg` export | Live on [PyPI](https://pypi.org/project/wkwadrans/) | [`packages/python`](packages/python/README.md) |
-| **R Package (`wkwadrans`)** | `sf` accessibility workflows via `extendr` wrapping `wkwadrans-core` (r-universe & CRAN-ready) | Alpha | [`packages/r`](packages/r/README.md) |
+| **R Package (`wkwadrans`)** | `sf` accessibility workflows via `extendr` wrapping `wkwadrans-core` (CRAN-ready) | Live on [r-universe](https://jpacoch.r-universe.dev/wkwadrans) | [`packages/r`](packages/r/README.md) |
 | **Rust Core (`wkwadrans-core`)** | Sub-millisecond CSR Dijkstra, multi-entrance park deduplication, Rayon parallel batching, native `.osm.pbf` parsing | Alpha | [`crates/wkwadrans-core`](crates/wkwadrans-core/README.md) |
 | **QGIS Plugin & Processing** | Processing Toolbox algorithms, interactive click tool, Temporal Controller animation | Planned | Roadmap |
 
@@ -49,10 +52,10 @@ wkwadrans/
 │   └── wkwadrans-core/     # Shared Rust routing engine, WKWG codec, and native OSM PBF builder
 ├── packages/
 │   ├── python/             # Python GIS package (PyO3 + maturin + GeoPandas, live on PyPI)
-│   └── r/                  # R GIS package (extendr + sf, CRAN & r-universe ready)
+│   └── r/                  # R GIS package (extendr + sf, live on r-universe, CRAN-ready)
 ├── docs/
 │   └── format-wkwg.md      # Open WKWG v1 binary street-graph format specification
-└── .github/workflows/      # Isolated CI & release workflows (Web, Rust, Python/PyPI)
+└── .github/workflows/      # Isolated CI & release workflows (Web, Rust, Python/PyPI, R)
 ```
 
 ---
@@ -61,7 +64,7 @@ wkwadrans/
 
 ### Web App (10 Polish Cities)
 
-Open [wkwadrans.vercel.app](https://wkwadrans.vercel.app) directly (Bydgoszcz, Warszawa, Kraków, Wrocław, Poznań, Trójmiasto, Łódź, Szczecin, Lublin, Białystok), or run locally with [Bun](https://bun.sh/):
+Open [wkwadrans.jakubpacocha.com](https://wkwadrans.jakubpacocha.com) directly (Bydgoszcz, Warszawa, Kraków, Wrocław, Poznań, Trójmiasto, Łódź, Szczecin, Lublin, Białystok), or run locally with [Bun](https://bun.sh/):
 
 ```bash
 cd apps/web
@@ -100,7 +103,14 @@ See [`packages/python/README.md`](packages/python/README.md) for installation (`
 
 ### R GIS Package (`sf`)
 
+Install pre-built Windows, macOS, and Linux binaries from [r-universe](https://jpacoch.r-universe.dev/wkwadrans) (no Rust compiler needed):
+
 ```r
+install.packages(
+  "wkwadrans",
+  repos = c("https://jpacoch.r-universe.dev", "https://cloud.r-project.org")
+)
+
 library(wkwadrans)
 library(sf)
 
@@ -110,19 +120,19 @@ iso <- wk_isochrones(res, minutes = c(5, 10, 15))
 wk_write_gpkg(res, "warszawa_15min.gpkg")
 ```
 
-See [`packages/r/README.md`](packages/r/README.md) for installation (r-universe / GitHub / CRAN tarball).
+See [`packages/r/README.md`](packages/r/README.md) for installation ([r-universe](https://jpacoch.r-universe.dev/wkwadrans) / GitHub / CRAN tarball) and full API overview.
 
 ---
 
 ## Data Sources
 
 - Street networks, water bodies, and POIs: [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL).
-- Web geocoding: [Photon](https://photon.komoot.io/) backed by local street & district indices; Python place boundaries via [Nominatim](https://nominatim.openstreetmap.org/) and [Overpass API](https://overpass-api.de/).
+- Web geocoding: [Photon](https://photon.komoot.io/) backed by local street & district indices; Python & R place boundaries via [Nominatim](https://nominatim.openstreetmap.org/) and [Overpass API](https://overpass-api.de/).
 
 ## Contributing & Releases
 
-Contributions, bug reports, and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local commands across each component, release tag conventions (`v*` for web, `py-v*` for Python), and guidelines. Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions, bug reports, and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local commands across each component, release tag conventions (`v*` for web, `py-v*` for Python, `r-v*` for R), and guidelines. Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License & Author
 
-MIT License — see [LICENSE](LICENSE). Created by [Jakub Pacocha](https://www.jakubpacocha.com/).
+MIT License - see [LICENSE](LICENSE). Created by [Jakub Pacocha](https://www.jakubpacocha.com/).

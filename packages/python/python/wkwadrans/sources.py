@@ -38,7 +38,7 @@ POLISH_CITIES: tuple[str, ...] = (
     "bialystok",
 )
 
-DEFAULT_CITY_DATA_BASE_URL = "https://wkwadrans.vercel.app/data"
+DEFAULT_CITY_DATA_BASE_URL = "https://wkwadrans.jakubpacocha.com/data"
 WALK_DEFAULT_KMH = 4.8
 BIKE_DEFAULT_KMH = 15.0
 

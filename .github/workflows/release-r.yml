@@ -1,0 +1,161 @@
+name: R Package Release
+
+on:
+  push:
+    tags:
+      - 'r-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing git tag to create an R release for (e.g. r-v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify core sync & tag version
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Check crates/wkwadrans-core matches packages/r/src/rust/wkwadrans-core
+        run: |
+          diff -u crates/wkwadrans-core/Cargo.toml packages/r/src/rust/wkwadrans-core/Cargo.toml
+          diff -ru crates/wkwadrans-core/src packages/r/src/rust/wkwadrans-core/src
+
+      - name: Verify tag matches DESCRIPTION version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          tag_ver="${TAG#r-v}"
+          pkg_ver="$(awk -F': *' '/^Version:/ {print $2; exit}' packages/r/DESCRIPTION)"
+          if [ "$tag_ver" != "$pkg_ver" ]; then
+            echo "ERROR: Tag $TAG ($tag_ver) does not match packages/r/DESCRIPTION Version ($pkg_ver)" >&2
+            exit 1
+          fi
+          echo "Verified R package version $pkg_ver for tag $TAG"
+
+  check-and-build:
+    name: R CMD check (${{ matrix.config.os }})
+    needs: [verify]
+    runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - { os: ubuntu-24.04, r: 'release', rspm: true, vendor: true }
+          - { os: macos-15-intel, r: 'release', rspm: false, vendor: false }
+          - { os: windows-latest, r: 'release', rspm: false, vendor: false }
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Setup Rust (Linux/macOS)
+        if: runner.os != 'Windows'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Rust (Windows GNU for Rtools)
+        if: runner.os == 'Windows'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - name: Prepare CRAN offline vendor.tar.xz (Linux)
+        if: matrix.config.vendor
+        shell: bash
+        run: bash packages/r/tools/vendor.sh
+
+      - name: Install checkbashisms (macOS)
+        if: runner.os == 'macOS'
+        run: brew install checkbashisms
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.config.r }}
+          use-public-rspm: ${{ matrix.config.rspm }}
+
+      - name: Install R dependencies
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: packages/r
+          extra-packages: any::rcmdcheck
+          needs: check
+
+      - name: Run R CMD check --as-cran
+        uses: r-lib/actions/check-r-package@v2
+        with:
+          working-directory: packages/r
+          args: 'c("--no-manual", "--as-cran")'
+          error-on: '"warning"'
+
+      - name: Print R CMD check install/check logs on failure
+        if: failure()
+        shell: bash
+        run: |
+          for f in packages/r/check/wkwadrans.Rcheck/00install.out packages/r/check/wkwadrans.Rcheck/00check.log; do
+            if [ -f "$f" ]; then
+              echo "===== $f ====="
+              cat "$f"
+            fi
+          done
+
+      - name: Build CRAN source tarball (Linux offline vendored)
+        if: matrix.config.vendor
+        shell: bash
+        run: |
+          mkdir -p cran-dist
+          R CMD build --no-manual packages/r
+          mv wkwadrans_*.tar.gz cran-dist/
+          (cd cran-dist && sha256sum wkwadrans_*.tar.gz > SHA256SUMS.txt)
+          ls -lh cran-dist/
+
+      - name: Upload CRAN tarball
+        if: matrix.config.vendor
+        uses: actions/upload-artifact@v6
+        with:
+          name: wkwadrans-r-cran-tarball
+          path: cran-dist/*
+
+  release:
+    name: Create GitHub Release
+    needs: [check-and-build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Download CRAN tarball artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: wkwadrans-r-cran-tarball
+          path: cran-dist
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          args=(release create "$TAG" cran-dist/* --title "R Package $TAG" --generate-notes)
+          ver="${TAG#r-v}"
+          if [[ "$ver" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          gh "${args[@]}"

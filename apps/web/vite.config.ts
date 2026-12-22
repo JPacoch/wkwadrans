@@ -20,7 +20,7 @@ function resolveSiteUrl(): string {
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
       : '') ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '') ||
-    'https://wkwadrans.vercel.app';
+    'https://wkwadrans.jakubpacocha.com';
   return raw.replace(/\/+$/, '');
 }
 

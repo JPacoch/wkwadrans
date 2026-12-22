@@ -6,7 +6,7 @@ wk_load_city(
   city,
   modes = c("walk", "bike"),
   data_dir = NULL,
-  base_url = "https://wkwadrans.vercel.app/data",
+  base_url = "https://wkwadrans.jakubpacocha.com/data",
   cache_dir = NULL
 )
 }

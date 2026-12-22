@@ -40,8 +40,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://wkwadrans.vercel.app"
+Homepage = "https://wkwadrans.jakubpacocha.com"
 Repository = "https://github.com/JPacoch/wkwadrans"
+Issues = "https://github.com/JPacoch/wkwadrans/issues"
 
 [tool.maturin]
 python-source = "python"

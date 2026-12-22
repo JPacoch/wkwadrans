@@ -1,14 +1,14 @@
 # Contributing to w kwadrans
 
-Thank you for your interest in contributing! This repository is a monorepo containing the Polish 15-minute city web app, the shared Rust routing core, and the Python GIS library.
+Thank you for your interest in contributing! This repository is a monorepo containing the Polish 15-minute city web app, the shared Rust routing core, and the Python and R GIS libraries.
 
 ## Repository Layout
 
-- `apps/web/` — 10-city Polish web application (Vite, React 19, TypeScript, Tailwind CSS, Canvas 2D)
-- `crates/wkwadrans-core/` — Shared Rust routing engine, `WKWG` binary codec, and native `.osm.pbf` builder
-- `packages/python/` — Python GIS package (`wkwadrans`, PyO3 + `maturin` + GeoPandas)
-- `packages/r/` — R GIS package (`wkwadrans`, `extendr` + `sf`, CRAN & r-universe ready)
-- `docs/` — Shared format and architecture documentation
+- `apps/web/` - 10-city Polish web application (Vite, React 19, TypeScript, Tailwind CSS, Canvas 2D)
+- `crates/wkwadrans-core/` - Shared Rust routing engine, `WKWG` binary codec, and native `.osm.pbf` builder
+- `packages/python/` - Python GIS package (`wkwadrans`, PyO3 + `maturin` + GeoPandas)
+- `packages/r/` - R GIS package (`wkwadrans`, `extendr` + `sf`, live on [r-universe](https://jpacoch.r-universe.dev/wkwadrans), CRAN-ready)
+- `docs/` - Shared format and architecture documentation
 
 ---
 
@@ -79,7 +79,7 @@ Because multiple products share one repository, each product uses its own Git ta
 | **Python Package** | `py-vX.Y.Z` (e.g. `py-v0.1.0`) | `.github/workflows/publish-python.yml` (Linux/macOS/Windows wheels + sdist → PyPI & GitHub Release) |
 | **Rust Core** *(future)* | `core-vX.Y.Z` | crates.io release |
 | **QGIS Plugin** *(future)* | `qgis-vX.Y.Z` | QGIS Plugin zip package & GitHub Release |
-| **R Package** | `r-vX.Y.Z` (e.g. `r-v0.1.0`) | r-universe & CRAN tarball artifact via `.github/workflows/r-check.yml` |
+| **R Package** | `r-vX.Y.Z` (e.g. `r-v0.1.0`) | `.github/workflows/release-r.yml` (Linux/macOS/Windows `--as-cran` check + offline CRAN tarball -> GitHub Release; binaries built automatically by [r-universe](https://jpacoch.r-universe.dev/wkwadrans)) |
 
 ---
 

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://wkwadrans.vercel.app/sitemap.xml
+Sitemap: https://wkwadrans.jakubpacocha.com/sitemap.xml

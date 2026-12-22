@@ -325,7 +325,7 @@ where
 
 #[derive(Debug, Clone)]
 pub struct RawWay {
-    /// `(node_key, lon, lat)` — for OSM this is OSM node ID; for custom layers a quantized coord key
+    /// `(node_key, lon, lat)` - for OSM this is OSM node ID; for custom layers a quantized coord key
     pub nodes: Vec<(i64, f64, f64)>,
     pub walk_speed: Option<f64>,
     pub bike_info: Option<(f64, bool, bool)>,

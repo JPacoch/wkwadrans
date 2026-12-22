@@ -12,7 +12,9 @@ Description: Computes street-network reachability, multi-ring walking and
     files, custom street layers for urban-planning scenarios, or pre-built
     Polish city packs.
 License: MIT + file LICENSE
-URL: https://wkwadrans.vercel.app, https://github.com/JPacoch/wkwadrans
+URL: https://wkwadrans.jakubpacocha.com,
+    https://jpacoch.r-universe.dev/wkwadrans,
+    https://github.com/JPacoch/wkwadrans
 BugReports: https://github.com/JPacoch/wkwadrans/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

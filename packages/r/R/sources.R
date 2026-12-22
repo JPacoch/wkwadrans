@@ -1,6 +1,6 @@
 # Network constructors: wk_load, wk_load_city, wk_from_place, wk_from_boundary, wk_from_pbf, wk_from_edges
 
-WK_DEFAULT_CITY_BASE_URL <- "https://wkwadrans.vercel.app/data"
+WK_DEFAULT_CITY_BASE_URL <- "https://wkwadrans.jakubpacocha.com/data"
 WK_WALK_DEFAULT_KMH <- 4.8
 WK_BIKE_DEFAULT_KMH <- 15.0
 
@@ -148,7 +148,7 @@ wk_load_city <- function(
   city,
   modes = c("walk", "bike"),
   data_dir = NULL,
-  base_url = "https://wkwadrans.vercel.app/data",
+  base_url = "https://wkwadrans.jakubpacocha.com/data",
   cache_dir = NULL
 ) {
   slug <- tolower(trimws(as.character(city)[1L]))

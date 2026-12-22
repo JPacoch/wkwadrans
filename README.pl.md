@@ -1,15 +1,21 @@
 <div align="center">
   <br />
   <img src="apps/web/public/readme-logo.svg" alt="w kwadrans" height="72" />
-  <p><strong>Sprawdź, dokąd dotrzesz w 15 minut pieszo lub rowerem w 10 polskich miastach — albo policz dostępność dla dowolnego miejsca na świecie w Pythonie i Ruście.</strong></p>
+  <p><strong>Sprawdź, dokąd dotrzesz w 15 minut pieszo lub rowerem w 10 polskich miastach - albo policz dostępność dla dowolnego miejsca na świecie w Pythonie, R i Ruście.</strong></p>
 
   <p>
     <a href="README.md">English</a> &nbsp;·&nbsp; <strong>Polski</strong>
   </p>
 
   <p>
-    <a href="https://wkwadrans.vercel.app">
-      <img src="https://img.shields.io/badge/aplikacja-wkwadrans.vercel.app-1A59D4" alt="Otwórz aplikację" />
+    <a href="https://wkwadrans.jakubpacocha.com">
+      <img src="https://img.shields.io/badge/aplikacja-wkwadrans.jakubpacocha.com-1A59D4" alt="Otwórz aplikację" />
+    </a>
+    <a href="https://pypi.org/project/wkwadrans/">
+      <img src="https://img.shields.io/pypi/v/wkwadrans?label=PyPI&color=1A59D4" alt="Wersja na PyPI" />
+    </a>
+    <a href="https://jpacoch.r-universe.dev/wkwadrans">
+      <img src="https://jpacoch.r-universe.dev/badges/wkwadrans" alt="Wersja na r-universe" />
     </a>
     <a href="https://github.com/JPacoch/wkwadrans/releases">
       <img src="https://img.shields.io/github/v/release/JPacoch/wkwadrans?display_name=tag&label=wydanie&color=1A59D4" alt="Najnowsze wydanie" />
@@ -44,14 +50,14 @@ Całość działa w przeglądarce na telefonie i komputerze, bez zakładania kon
 
 ---
 
-## Narzędzia GIS (Python, Rust, planowane QGIS i R)
+## Narzędzia GIS (Python, R, Rust, planowane QGIS)
 
 W tym samym repozytorium rozwijamy otwarty ekosystem dla specjalistów GIS i urbanistów oparty na wspólnym formacie binarnym [`WKWG`](docs/format-wkwg.md):
 
-- **Pakiet Python (`wkwadrans` na [PyPI](https://pypi.org/project/wkwadrans/))** — [`packages/python/README.md`](packages/python/README.md): `pip install wkwadrans` — izochrony, zasięgi sieciowe, równoległy scoring tysięcy punktów, własne warstwy POI, macierze czasów przejścia i eksport do GeoPackage (`.gpkg`) dla **dowolnego miasta lub pliku SHP/GPKG na świecie**.
-- **Pakiet R (`wkwadrans` + `sf`)** — [`packages/r/README.md`](packages/r/README.md): symetryczne API dla użytkowników R i `sf` (przygotowane pod r-universe i CRAN).
-- **Rdzeń Rust (`wkwadrans-core`)** — [`crates/wkwadrans-core/README.md`](crates/wkwadrans-core/README.md): szybki silnik trasowania CSR + natywny parser `.osm.pbf`.
-- **Wtyczka QGIS** — kolejny etap (współdzieląca ten sam format `WKWG`).
+- **Pakiet Python (`wkwadrans` na [PyPI](https://pypi.org/project/wkwadrans/))** - [`packages/python/README.md`](packages/python/README.md): `pip install wkwadrans` - izochrony, zasięgi sieciowe, równoległy scoring tysięcy punktów, własne warstwy POI, macierze czasów przejścia i eksport do GeoPackage (`.gpkg`) dla **dowolnego miasta lub pliku SHP/GPKG na świecie**.
+- **Pakiet R (`wkwadrans` na [r-universe](https://jpacoch.r-universe.dev/wkwadrans))** - [`packages/r/README.md`](packages/r/README.md): symetryczne API dla użytkowników R i `sf` z gotowymi binarkami (Windows, macOS, Linux) oraz przygotowane pod CRAN.
+- **Rdzeń Rust (`wkwadrans-core`)** - [`crates/wkwadrans-core/README.md`](crates/wkwadrans-core/README.md): szybki silnik trasowania CSR + natywny parser `.osm.pbf`.
+- **Wtyczka QGIS** - kolejny etap (współdzieląca ten sam format `WKWG`).
 
 ---
 

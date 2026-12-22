@@ -1,16 +1,16 @@
 # `WKWG` v1 Binary Street-Graph Format Specification
 
-All components of **w kwadrans** (Web App, Rust core, Python SDK, and future R/QGIS integrations) share the same compact binary Compressed Sparse Row (CSR) street-graph format so city datasets are built once and loaded in milliseconds with zero JSON parsing.
+All components of **w kwadrans** (Web App, Rust core, Python & R SDKs, and future QGIS integration) share the same compact binary Compressed Sparse Row (CSR) street-graph format so city datasets are built once and loaded in milliseconds with zero JSON parsing.
 
 ## File Naming & Compression
 
 - Uncompressed: `graph-walk.bin` / `graph-bike.bin`
 - Gzip-compressed (recommended for distribution): `graph-walk.bin.gz` / `graph-bike.bin.gz` (RFC 1952 gzip, deterministic `mtime = 0`, compression level 9)
 - Portable multi-mode archive (`.wkw`): standard ZIP container holding:
-  - `manifest.json` (`DEFLATED`) — format metadata (`name`, `modes`, `bbox`)
-  - `graph-walk.bin.gz` (`STORED`) — optional pedestrian graph
-  - `graph-bike.bin.gz` (`STORED`) — optional cycling graph
-  - `pois.json` (`DEFLATED`) — normalized, pre-snapped POI index
+  - `manifest.json` (`DEFLATED`) - format metadata (`name`, `modes`, `bbox`)
+  - `graph-walk.bin.gz` (`STORED`) - optional pedestrian graph
+  - `graph-bike.bin.gz` (`STORED`) - optional cycling graph
+  - `pois.json` (`DEFLATED`) - normalized, pre-snapped POI index
 
 Readers detect gzip automatically via the leading magic bytes `0x1F 0x8B` before parsing the `WKWG` payload.
 

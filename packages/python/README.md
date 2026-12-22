@@ -1,6 +1,6 @@
 # wkwadrans (Python)
 
-Fast 15-minute city street-network routing, multi-ring isochrones, and parallel accessibility scoring powered by Rust (`wkwadrans-core`) with a native GeoPandas API.
+Fast 15-minute city street-network routing, multi-ring isochrones, and parallel accessibility scoring powered by Rust (`wkwadrans-core`) with a native GeoPandas API. Part of [w kwadrans](https://wkwadrans.jakubpacocha.com), published on [PyPI](https://pypi.org/project/wkwadrans/).
 
 ## Installation
 
@@ -10,16 +10,16 @@ pip install wkwadrans
 uv add wkwadrans
 ```
 
-Prebuilt binary wheels (`abi3`, Python 3.10+) are distributed for Linux, macOS, and Windows — no Rust compiler needed.
+Pre-built binary wheels (`abi3`, Python 3.10+) are distributed for Linux, macOS, and Windows - no Rust compiler needed.
 
 ## Key Capabilities
 
 - **Works anywhere in the world:**
-  - `wkwadrans.from_place("Toruń, Poland")` — resolves boundary via Nominatim and fetches OSM streets + POIs via Overpass (cached offline).
-  - `wkwadrans.from_boundary("study_area.shp")` — accepts Shapefile, GeoPackage, GeoJSON, GeoParquet, GeoDataFrame, Shapely Polygon, or bbox in any CRS.
-  - `wkwadrans.from_pbf("region-latest.osm.pbf", boundary=...)` — offline multi-threaded Rust `.osm.pbf` parser (no `libosmium` required).
-  - `wkwadrans.from_edges(streets_gdf)` — build a routable network from any custom street layer for urban-planning *"what if?"* scenario modeling.
-  - `wkwadrans.load_city("bydgoszcz")` — instant access to prebuilt Polish city packs (`bydgoszcz`, `warszawa`, `krakow`, `wroclaw`, `poznan`, `trojmiasto`, `lodz`, `szczecin`, `lublin`, `bialystok`).
+  - `wkwadrans.from_place("Toruń, Poland")` - resolves boundary via Nominatim and fetches OSM streets + POIs via Overpass (cached offline).
+  - `wkwadrans.from_boundary("study_area.shp")` - accepts Shapefile, GeoPackage, GeoJSON, GeoParquet, GeoDataFrame, Shapely Polygon, or bbox in any CRS.
+  - `wkwadrans.from_pbf("region-latest.osm.pbf", boundary=...)` - offline multi-threaded Rust `.osm.pbf` parser (no `libosmium` required).
+  - `wkwadrans.from_edges(streets_gdf)` - build a routable network from any custom street layer for urban-planning *"what if?"* scenario modeling.
+  - `wkwadrans.load_city("bydgoszcz")` - instant access to pre-built Polish city packs (`bydgoszcz`, `warszawa`, `krakow`, `wroclaw`, `poznan`, `trojmiasto`, `lodz`, `szczecin`, `lublin`, `bialystok`).
 - **Accurate pedestrian & cycling rules:** Respects `oneway:bicycle`, steps, surface penalties, and multi-entrance park deduplication (each park counted strictly once at its earliest reachable entrance).
 - **High-throughput parallel batch analysis:** Score thousands of buildings, census cells, or H3 hexagons across all CPU cores with Rayon.
 - **GIS-native outputs:** Returns GeoDataFrames in any CRS, network-buffer or concave-hull multi-ring isochrones, sparse OD travel-time matrices, and one-line `.to_gpkg()` export ready for QGIS.
