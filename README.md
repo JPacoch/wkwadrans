@@ -1,7 +1,7 @@
 <div align="center">
   <br />
   <img src="apps/web/public/readme-logo.svg" alt="w kwadrans" height="72" />
-  <p><strong>15-minute city accessibility toolkit: interactive web maps, a Rust routing core, and Python &amp; R GIS libraries.</strong></p>
+  <p><strong>15-minute city accessibility toolkit: interactive web maps, a Rust routing core, Python &amp; R GIS libraries, and a QGIS plugin.</strong></p>
 
   <p>
     <strong>English</strong> &nbsp;·&nbsp; <a href="README.pl.md">Polski (wersja polska)</a>
@@ -38,7 +38,7 @@
 | **Python Package (`wkwadrans`)** | GeoPandas workflows for **any place/boundary worldwide**, multi-ring isochrones, parallel batch scoring, OD matrices, QGIS `.gpkg` export | Live on [PyPI](https://pypi.org/project/wkwadrans/) | [`packages/python`](packages/python/README.md) |
 | **R Package (`wkwadrans`)** | `sf` accessibility workflows via `extendr` wrapping `wkwadrans-core` (CRAN-ready) | Live on [r-universe](https://jpacoch.r-universe.dev/wkwadrans) | [`packages/r`](packages/r/README.md) |
 | **Rust Core (`wkwadrans-core`)** | Sub-millisecond CSR Dijkstra, multi-entrance park deduplication, Rayon parallel batching, native `.osm.pbf` parsing | Alpha | [`crates/wkwadrans-core`](crates/wkwadrans-core/README.md) |
-| **QGIS Plugin & Processing** | Processing Toolbox algorithms, interactive click tool, Temporal Controller animation | Planned | Roadmap |
+| **QGIS Plugin & Processing** | Processing Toolbox (4 algorithms), interactive Click-on-Map Dock, auto-styling, Temporal Controller animation | Ready (ZIP / `plugins.qgis.org`) | [`packages/qgis`](packages/qgis/README.md) |
 
 ---
 
@@ -52,10 +52,11 @@ wkwadrans/
 │   └── wkwadrans-core/     # Shared Rust routing engine, WKWG codec, and native OSM PBF builder
 ├── packages/
 │   ├── python/             # Python GIS package (PyO3 + maturin + GeoPandas, live on PyPI)
-│   └── r/                  # R GIS package (extendr + sf, live on r-universe, CRAN-ready)
+│   ├── r/                  # R GIS package (extendr + sf, live on r-universe, CRAN-ready)
+│   └── qgis/               # QGIS 3.28+ & 4.0+ Plugin + Processing Provider (hybrid Python + Rust)
 ├── docs/
 │   └── format-wkwg.md      # Open WKWG v1 binary street-graph format specification
-└── .github/workflows/      # Isolated CI & release workflows (Web, Rust, Python/PyPI, R)
+└── .github/workflows/      # Isolated CI & release workflows (Web, Rust, Python/PyPI, R, QGIS)
 ```
 
 ---
@@ -122,6 +123,10 @@ wk_write_gpkg(res, "warszawa_15min.gpkg")
 
 See [`packages/r/README.md`](packages/r/README.md) for installation ([r-universe](https://jpacoch.r-universe.dev/wkwadrans) / GitHub / CRAN tarball) and full API overview.
 
+### QGIS Plugin & Processing Provider
+
+Download `wkwadrans_qgis-<version>.zip` from [GitHub Releases](https://github.com/JPacoch/wkwadrans/releases) and install via **Plugins -> Manage and Install Plugins -> Install from ZIP** (QGIS 3.28+ and 4.0+). Works out of the box with zero external dependencies and automatically switches to the Rust engine if `pip install --no-deps wkwadrans` is installed in QGIS Python. See [`packages/qgis/README.md`](packages/qgis/README.md).
+
 ---
 
 ## Data Sources
@@ -131,7 +136,7 @@ See [`packages/r/README.md`](packages/r/README.md) for installation ([r-universe
 
 ## Contributing & Releases
 
-Contributions, bug reports, and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local commands across each component, release tag conventions (`v*` for web, `py-v*` for Python, `r-v*` for R), and guidelines. Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
+Contributions, bug reports, and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for local commands across each component, release tag conventions (`v*` for web, `py-v*` for Python, `r-v*` for R, `qgis-v*` for QGIS), and guidelines. Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License & Author
 
