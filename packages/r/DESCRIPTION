@@ -1,0 +1,32 @@
+Package: wkwadrans
+Title: Fast 15-Minute City Street-Network Accessibility and Isochrones
+Version: 0.1.0
+Authors@R:
+    person("Jakub", "Pacocha", , "jakub@jakubpacocha.com", role = c("aut", "cre"))
+Description: Computes street-network reachability, multi-ring walking and
+    cycling isochrones, multi-entrance point-of-interest (POI) accessibility
+    scores, and sparse origin-destination travel-time matrices powered by a
+    multi-threaded 'Rust' routing core. Works anywhere in the world from place
+    names ('Nominatim' and 'Overpass'), vector boundaries (Shapefile,
+    'GeoPackage', 'GeoJSON', 'sf' polygons), local 'OpenStreetMap' '.osm.pbf'
+    files, custom street layers for urban-planning scenarios, or prebuilt
+    Polish city packs.
+License: MIT + file LICENSE
+URL: https://wkwadrans.vercel.app, https://github.com/JPacoch/wkwadrans
+BugReports: https://github.com/JPacoch/wkwadrans/issues
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Config/build/clean-inst-doc: FALSE
+SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.82), xz
+Imports:
+    httr2 (>= 1.0.0),
+    jsonlite (>= 1.8.0),
+    sf (>= 1.0-14),
+    stats,
+    tools,
+    utils
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+NeedsCompilation: yes

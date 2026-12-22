@@ -1,0 +1,10 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^cran-comments\.md$
+^tools/
+^src/rust/target$
+^src/rust/vendor$
+^src/rust/\.cargo$
+^src/\.cargo$
+^\.github$

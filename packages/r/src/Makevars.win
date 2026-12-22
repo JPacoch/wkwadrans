@@ -1,0 +1,32 @@
+TARGET = $(subst 64,x86_64,$(subst 32,i686,$(WIN)))-pc-windows-gnu
+TARGET_DIR = ./rust/target
+LIBDIR = $(TARGET_DIR)/$(TARGET)/release
+STATLIB = $(LIBDIR)/libwkwadrans.a
+PKG_LIBS = -L$(LIBDIR) -lwkwadrans -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
+
+all: $(SHLIB) rust_clean
+
+$(SHLIB): $(STATLIB)
+
+rust_clean: $(SHLIB)
+	rm -Rf $(TARGET_DIR) $(CARGOTMP) ./rust/vendor
+
+CARGOTMP = $(CURDIR)/rust/.cargo
+
+$(STATLIB):
+	mkdir -p $(CARGOTMP)
+	if [ -f ./rust/vendor.tar.xz ]; then \
+		tar -xJf ./rust/vendor.tar.xz -C ./rust; \
+		cp ./rust/vendor-config.toml $(CARGOTMP)/config.toml; \
+		export CARGO_HOME="$(CARGOTMP)"; \
+		export PATH="$(PATH):$(HOME)/.cargo/bin"; \
+		cargo build --target=$(TARGET) --lib --release --offline --manifest-path=./rust/Cargo.toml --target-dir=$(TARGET_DIR) -j 2; \
+		rm -rf ./rust/vendor $(CARGOTMP); \
+	else \
+		export CARGO_HOME="$(CARGOTMP)"; \
+		export PATH="$(PATH):$(HOME)/.cargo/bin"; \
+		cargo build --target=$(TARGET) --lib --release --manifest-path=./rust/Cargo.toml --target-dir=$(TARGET_DIR) -j 2; \
+	fi
+
+clean:
+	rm -Rf $(SHLIB) $(STATLIB) $(OBJECTS) $(TARGET_DIR) $(CARGOTMP) ./rust/vendor

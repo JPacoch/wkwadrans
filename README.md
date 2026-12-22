@@ -1,7 +1,7 @@
 <div align="center">
   <br />
   <img src="apps/web/public/readme-logo.svg" alt="w kwadrans" height="72" />
-  <p><strong>15-minute city accessibility toolkit: interactive web maps, a Rust routing core, and a Python GIS library.</strong></p>
+  <p><strong>15-minute city accessibility toolkit: interactive web maps, a Rust routing core, and Python &amp; R GIS libraries.</strong></p>
 
   <p>
     <strong>English</strong> &nbsp;·&nbsp; <a href="README.pl.md">Polski (wersja polska)</a>
@@ -10,6 +10,9 @@
   <p>
     <a href="https://wkwadrans.vercel.app">
       <img src="https://img.shields.io/badge/web_app-wkwadrans.vercel.app-1A59D4" alt="Live web app" />
+    </a>
+    <a href="https://pypi.org/project/wkwadrans/">
+      <img src="https://img.shields.io/pypi/v/wkwadrans?label=PyPI&color=1A59D4" alt="PyPI version" />
     </a>
     <a href="https://github.com/JPacoch/wkwadrans/releases">
       <img src="https://img.shields.io/github/v/release/JPacoch/wkwadrans?display_name=tag&label=release&color=1A59D4" alt="Latest release" />
@@ -29,10 +32,10 @@
 | Component | Best for | Status | Location / Link |
 | :--- | :--- | :--- | :--- |
 | **Web App** (*w kwadrans*) | Exploring 10 Polish cities in the browser, comparing POI categories, exporting MP4/GIF | Live | [wkwadrans.vercel.app](https://wkwadrans.vercel.app) · [`apps/web`](apps/web/README.md) |
-| **Python Package (`wkwadrans`)** | GeoPandas workflows for **any place/boundary worldwide**, multi-ring isochrones, parallel batch scoring, OD matrices, QGIS `.gpkg` export | Alpha | [`packages/python`](packages/python/README.md) |
+| **Python Package (`wkwadrans`)** | GeoPandas workflows for **any place/boundary worldwide**, multi-ring isochrones, parallel batch scoring, OD matrices, QGIS `.gpkg` export | Live on [PyPI](https://pypi.org/project/wkwadrans/) | [`packages/python`](packages/python/README.md) |
+| **R Package (`wkwadrans`)** | `sf` accessibility workflows via `extendr` wrapping `wkwadrans-core` (r-universe & CRAN-ready) | Alpha | [`packages/r`](packages/r/README.md) |
 | **Rust Core (`wkwadrans-core`)** | Sub-millisecond CSR Dijkstra, multi-entrance park deduplication, Rayon parallel batching, native `.osm.pbf` parsing | Alpha | [`crates/wkwadrans-core`](crates/wkwadrans-core/README.md) |
 | **QGIS Plugin & Processing** | Processing Toolbox algorithms, interactive click tool, Temporal Controller animation | Planned | Roadmap |
-| **R Package (`wkwadrans`)** | `sf` accessibility workflows via `extendr` wrapping `wkwadrans-core` | Planned | Roadmap |
 
 ---
 
@@ -45,7 +48,8 @@ wkwadrans/
 ├── crates/
 │   └── wkwadrans-core/     # Shared Rust routing engine, WKWG codec, and native OSM PBF builder
 ├── packages/
-│   └── python/             # Python GIS package (PyO3 + maturin + GeoPandas)
+│   ├── python/             # Python GIS package (PyO3 + maturin + GeoPandas, live on PyPI)
+│   └── r/                  # R GIS package (extendr + sf, CRAN & r-universe ready)
 ├── docs/
 │   └── format-wkwg.md      # Open WKWG v1 binary street-graph format specification
 └── .github/workflows/      # Isolated CI & release workflows (Web, Rust, Python/PyPI)
@@ -92,7 +96,21 @@ buildings = gpd.read_file("buildings.gpkg")
 scored = net.score_points(buildings, mode="walk", minutes=15)
 ```
 
-See [`packages/python/README.md`](packages/python/README.md) for installation, local builds, and full API reference.
+See [`packages/python/README.md`](packages/python/README.md) for installation (`pip install wkwadrans` / `uv add wkwadrans`), local builds, and full API reference.
+
+### R GIS Package (`sf`)
+
+```r
+library(wkwadrans)
+library(sf)
+
+net <- wk_load_city("warszawa")
+res <- wk_reach(net, 21.0079, 52.23155, mode = "walk", minutes = 15)
+iso <- wk_isochrones(res, minutes = c(5, 10, 15))
+wk_write_gpkg(res, "warszawa_15min.gpkg")
+```
+
+See [`packages/r/README.md`](packages/r/README.md) for installation (r-universe / GitHub / CRAN tarball).
 
 ---
 
