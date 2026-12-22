@@ -4,9 +4,12 @@ LIBDIR = $(TARGET_DIR)/$(TARGET)/release
 STATLIB = $(LIBDIR)/libwkwadrans.a
 PKG_LIBS = -L$(LIBDIR) -lwkwadrans -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
 
-all: $(SHLIB)
+all: $(SHLIB) rust_clean
 
 $(SHLIB): $(STATLIB)
+
+rust_clean: $(SHLIB)
+	rm -Rf $(TARGET_DIR) $(CARGOTMP) ./rust/vendor
 
 CARGOTMP = $(CURDIR)/rust/.cargo
 
@@ -23,9 +26,6 @@ $(STATLIB):
 		export CARGO_HOME="$(CARGOTMP)"; \
 		export PATH="$(PATH):$(HOME)/.cargo/bin"; \
 		cargo build --target=$(TARGET) --lib --release --manifest-path=./rust/Cargo.toml --target-dir=$(TARGET_DIR) -j 2; \
-	fi
-	if [ "$(NOT_CRAN)" != "true" ]; then \
-		rm -rf $(CARGOTMP) ./rust/vendor $(LIBDIR)/build; \
 	fi
 
 clean:

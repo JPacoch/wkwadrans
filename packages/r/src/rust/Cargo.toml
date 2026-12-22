@@ -13,3 +13,7 @@ name = "wkwadrans"
 extendr-api = "0.9"
 rayon = "1.12"
 wkwadrans-core = { path = "wkwadrans-core" }
+
+[profile.release]
+lto = "thin"
+strip = "debuginfo"
