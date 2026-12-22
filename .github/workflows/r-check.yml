@@ -41,7 +41,7 @@ jobs:
       matrix:
         config:
           - { os: ubuntu-24.04, r: 'release', rspm: true, vendor: true }
-          - { os: macos-latest, r: 'release', rspm: false, vendor: false }
+          - { os: macos-15-intel, r: 'release', rspm: false, vendor: false }
           - { os: windows-latest, r: 'release', rspm: false, vendor: false }
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
