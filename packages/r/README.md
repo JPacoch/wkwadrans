@@ -1,6 +1,6 @@
 # wkwadrans (R)
 
-Fast 15-minute city street-network accessibility, multi-ring isochrones, and parallel POI scoring for R and [`sf`](https://r-spatial.github.io/sf/), powered by Rust (`wkwadrans-core`) via [`extendr`](https://extendr.github.io/).
+Fast 15-minute city street-network accessibility, multi-ring isochrones, and parallel POI scoring for R and [`sf`](https://r-spatial.github.io/sf/), powered by Rust (`wkwadrans-core`) via [`extendr`](https://extendr.rs/).
 
 ## Installation
 

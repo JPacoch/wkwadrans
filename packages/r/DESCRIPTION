@@ -9,7 +9,7 @@ Description: Computes street-network reachability, multi-ring walking and
     multi-threaded 'Rust' routing core. Works anywhere in the world from place
     names ('Nominatim' and 'Overpass'), vector boundaries (Shapefile,
     'GeoPackage', 'GeoJSON', 'sf' polygons), local 'OpenStreetMap' '.osm.pbf'
-    files, custom street layers for urban-planning scenarios, or prebuilt
+    files, custom street layers for urban-planning scenarios, or pre-built
     Polish city packs.
 License: MIT + file LICENSE
 URL: https://wkwadrans.vercel.app, https://github.com/JPacoch/wkwadrans
